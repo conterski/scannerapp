@@ -32,11 +32,14 @@ test("each lens is its own full view, and 2× and 3× crop the main lens in", ()
   assert.ok(Math.abs(CaptureLens.viewFor(3).width - 1 / 3) < 1e-9);
 });
 
-test("macro is the ultra-wide cropped to its middle half, which looks like the main lens's 1×", () => {
-  assert.equal(CaptureLens.MACRO_CROP, 2);
+test("macro is the ultra-wide cropped to its middle two thirds, a little wider than the main lens's 1×", () => {
+  assert.equal(CaptureLens.MACRO_CROP, 1.5);
   // Whatever step is set, macro's crop is the same one.
-  for (const step of [0.5, 1, 2, 3]) assert.equal(CaptureLens.zoomFor(step, true), 2);
-  assert.deepEqual({ ...CaptureLens.viewFor(CaptureLens.MACRO_CROP) }, { x: 0.25, y: 0.25, width: 0.5, height: 0.5 });
+  for (const step of [0.5, 1, 2, 3]) assert.equal(CaptureLens.zoomFor(step, true), 1.5);
+  const view = CaptureLens.viewFor(CaptureLens.MACRO_CROP);
+  for (const [key, expected] of Object.entries({ x: 1 / 6, y: 1 / 6, width: 2 / 3, height: 2 / 3 })) {
+    assert.ok(Math.abs(view[key] - expected) < 1e-9, key);
+  }
 });
 
 test("macro puts the camera on the ultra-wide whatever the step, and off it again on the step's own lens", () => {
@@ -45,7 +48,7 @@ test("macro puts the camera on the ultra-wide whatever the step, and off it agai
   assert.equal(CaptureLens.zoom(), 2);
   CaptureLens.setMacro(true);
   assert.equal(CaptureLens.currentLens(), "ultra-wide");
-  assert.equal(CaptureLens.zoom(), 2); // the crop macro makes: the middle half
+  assert.equal(CaptureLens.zoom(), 1.5); // the crop macro makes: the middle two thirds
   CaptureLens.setMacro(false);
   assert.equal(CaptureLens.currentLens(), "main");
   CaptureLens.setStep(0.5);

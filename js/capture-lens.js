@@ -4,8 +4,8 @@
  * Two settings carry both. The zoom step — 0.5×, 1×, 2× or 3× — is the
  * Camera app's row: 0.5× is the ultra-wide lens in full, every other step
  * the main lens, zoomed in for 2× and 3×. Macro is separate: the ultra-wide
- * lens again, for how close it can focus, but cropped to its middle so the
- * viewfinder looks like the standard 1× view and a page is framed as usual.
+ * lens again, for how close it can focus, but cropped to its middle two
+ * thirds, close to the standard 1× view, so a page is framed much as usual.
  * Nothing here switches lens by itself — the lens is whatever these say —
  * which is the point: a camera left to choose its own lens swaps it
  * mid-session.
@@ -21,17 +21,17 @@
   "use strict";
 
   const STEPS = [0.5, 1, 2, 3];
-  const WIDE_STEP = STEPS[0];
   const MAIN_STEP = STEPS[1];
 
   // The lenses a phone offers, as they are named here.
   const ULTRA_WIDE = "ultra-wide";
   const MAIN = "main";
 
-  // How far Macro crops into the ultra-wide: it sees twice as wide as the
-  // main lens (0.5× against 1×), so the middle half of it is the main lens's
-  // field of view.
-  const MACRO_CROP = 1 / WIDE_STEP;
+  // How far Macro crops into the ultra-wide. It sees twice as wide as the
+  // main lens (0.5× against 1×), so a 2× crop would frame exactly as 1× does
+  // — but keeps a quarter of the pixels, which reads as soft. 1.5× frames a
+  // little wider than 1× (about 0.75×) and keeps 44% of them.
+  const MACRO_CROP = 1.5;
 
   const BACK_CAMERA = /back|rear|environment/i;
   const ULTRA_WIDE_LABEL = /ultra[\s-]?wide/i;
