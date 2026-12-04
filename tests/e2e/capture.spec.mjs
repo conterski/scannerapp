@@ -183,7 +183,7 @@ test("0.5× is the whole ultra-wide view, and the zoom row and the Macro button 
   await expect(page.locator('.zoom-chip[data-step="2"]')).toHaveClass(/is-on/);
 });
 
-test("Macro is the ultra-wide cropped to its middle half, so the view looks like 1×", async ({ page }) => {
+test("Macro is the ultra-wide cropped to its middle two thirds, a little wider than 1×", async ({ page }) => {
   await openApp(page);
   await openCamera(page, { cameras: IPHONE_CAMERAS });
 
@@ -193,15 +193,16 @@ test("Macro is the ultra-wide cropped to its middle half, so the view looks like
   await expect(page.locator("#macroBtn")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".zoom-chip[data-step].is-on")).toHaveCount(0); // macro is a view of its own
   const shown = await zoomShown(page);
-  expect(shown.zoom).toBe("2");
-  expect(shown.vertical).toBeCloseTo(292, 1);
-  expect(shown.horizontal).toBeCloseTo(97.5, 1);
+  expect(shown.zoom).toBe("1.5");
+  // A 3:4 frame letterboxed on 390×844 is 390×520; two thirds of it is 260×347, centred.
+  expect(shown.vertical).toBeCloseTo(248.67, 1);
+  expect(shown.horizontal).toBeCloseTo(65, 1);
 
-  // What is kept is what is shown: the middle quarter of the ultra-wide's frame.
+  // What is kept is what is shown: the middle two thirds of the ultra-wide's frame.
   await page.locator("#shutterBtn").click();
   await expect(page.locator("#shotStrip img")).toHaveCount(1, { timeout: 30_000 });
   const size = await page.locator("#shotStrip img").evaluate((image) => [image.naturalWidth, image.naturalHeight]);
-  expect(size).toEqual([1512, 2016]);
+  expect(size).toEqual([2016, 2688]);
 
   // Off again: the zoom step it was on, on its own lens.
   await page.locator("#macroBtn").click();
@@ -216,7 +217,7 @@ test("Macro is the ultra-wide cropped to its middle half, so the view looks like
   await page.locator("#macroBtn").click();
   await expect(page.locator("#macroBtn")).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => window.cameraLog.requests.length)).toBe(opened);
-  expect((await zoomShown(page)).zoom).toBe("2");
+  expect((await zoomShown(page)).zoom).toBe("1.5");
 });
 
 test("the lens choice is remembered for the next time the camera opens", async ({ page }) => {
