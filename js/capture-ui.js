@@ -219,8 +219,11 @@
         // to the shots that follow it, not to this one.
         const quarterTurns = CaptureRotation.quarterTurns();
         const view = camera.view(); // read here too: the zoom can change before the frames come
+        // Every lens is brought to the same white; the ultra-wide's lifted
+        // blacks are pulled back too. Read here, like the view: the lens can change.
+        const balance = { liftBlack: CaptureLens.currentLens() === CaptureLens.ULTRA_WIDE };
         const frame = camera.focusOn(region)
-          .then(() => CameraStream.grabSharpest(els.captureVideo, region, view));
+          .then(() => CameraStream.grabSharpest(els.captureVideo, region, view, balance));
         encodeChain = encodeChain
           .then(() => frame)
           .then((canvas) => {
