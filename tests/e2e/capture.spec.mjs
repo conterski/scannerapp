@@ -448,23 +448,21 @@ const recordSharpening = (page) => page.evaluate(() => {
 });
 const sharpenedWith = (page) => page.evaluate(() => window.sharpenedWith);
 
-test("every lens's shots are sharpened, the ultra-wide's a little harder than the main lens's", async ({ page }) => {
+test("only the ultra-wide's shots are sharpened: a shot at 1× is left as the camera gave it", async ({ page }) => {
   await openApp(page);
   await openCamera(page, { cameras: IPHONE_CAMERAS });
   expect(await activeCamera(page)).toBe("main");
   await recordSharpening(page);
   await page.locator("#shutterBtn").click();
   await expect(page.locator("#shotStrip img")).toHaveCount(1, { timeout: 30_000 });
+  expect(await sharpenedWith(page)).toEqual([]);
 
   await page.locator("#macroBtn").click();
   await expect.poll(() => activeCamera(page)).toBe("ultra");
   await expect(page.locator("#shutterBtn")).toBeEnabled();
   await page.locator("#shutterBtn").click();
   await expect(page.locator("#shotStrip img")).toHaveCount(2, { timeout: 30_000 });
-
-  const [main, ultraWide] = await sharpenedWith(page);
-  expect(main).toEqual({ amount: 0.5, radius: 2 });
-  expect(ultraWide).toEqual({ amount: 0.6, radius: 2 });
+  expect(await sharpenedWith(page)).toEqual([{ amount: 0.6, radius: 2 }]);
 });
 
 test("a page shot in Macro is saved the same as shot at 1×, from lenses that render it differently", async ({ page }) => {

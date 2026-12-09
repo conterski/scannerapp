@@ -33,13 +33,11 @@
   // little wider than 1× (about 0.75×) and keeps 44% of them.
   const MACRO_CROP = 1.5;
 
-  // How hard each lens's shots are sharpened (see Sharpen): every lens's
-  // frame is video, softer than a still. The ultra-wide is softer again up
-  // close, so it gets more; the main lens's own frames hold more detail, and
-  // pushed harder its thin printed rules grow halos.
+  // How hard each lens's shots are sharpened (see Sharpen). Only the
+  // ultra-wide is: it is soft up close. The main lens's shots are left as the
+  // camera gives them — a lens with no entry here is not sharpened.
   const SHARPENING = {
     [ULTRA_WIDE]: { amount: 0.6, radius: 2 },
-    [MAIN]: { amount: 0.5, radius: 2 },
   };
 
   const BACK_CAMERA = /back|rear|environment/i;
@@ -90,9 +88,10 @@
     return isMacro() ? ULTRA_WIDE : lensFor(step());
   }
 
-  /** The { amount, radius } `lens`'s shots are sharpened by. */
+  /** The { amount, radius } `lens`'s shots are sharpened by, or null for a
+   *  lens whose shots are not. */
   function sharpeningFor(lens) {
-    return SHARPENING[lens];
+    return SHARPENING[lens] || null;
   }
 
   /** The crop-zoom of a step and macro setting: 0.5× and 1× are each lens's
