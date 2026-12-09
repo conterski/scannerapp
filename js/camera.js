@@ -232,8 +232,11 @@
    * @param region  { x, y, width, height } in video pixels to score, or null
    *                for the middle of what `view` shows
    * @param view    the part of the frame to keep, as fractions of it
+   * @param balance { liftBlack } to bring the kept frame's page to the one
+   *                neutral white (see WhiteBalance), judged over `region`; the
+   *                frame is left as the lens gave it when omitted
    */
-  async function grabSharpest(video, region, view) {
+  async function grabSharpest(video, region, view, balance) {
     // A degenerate box — an outline collapsed to a line — is no region at all.
     const scored = region && region.width >= 1 && region.height >= 1 ? region : centralRegion(video, view);
     let best = null;
@@ -248,7 +251,20 @@
       best = frame;
       bestSharpness = sharpness;
     }
+    // Once, on the frame kept — not on every one scored.
+    if (best && balance) WhiteBalance.balanceCanvas(best, regionInFrame(video, view, best, region), balance);
     return best;
+  }
+
+  /** `region`, in the video's own pixels, as a box in `frame`, the grab of
+   *  `view`; null where there is no usable region, and the whole frame is
+   *  judged instead. */
+  function regionInFrame(video, view, frame, region) {
+    if (!region || region.width < 1 || region.height < 1) return null;
+    const shown = viewRect(video, view);
+    const scale = frame.width / shown.width;
+    return { x: (region.x - shown.x) * scale, y: (region.y - shown.y) * scale,
+             width: region.width * scale, height: region.height * scale };
   }
 
   /** Turns a grabbed frame into the JPEG that gets stored. The frame was

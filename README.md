@@ -32,6 +32,15 @@ Turn photos of documents into clean scans, entirely in the browser — nothing i
   mid-session; the choice is remembered. A phone whose browser lists no
   ultra-wide lens doesn't get MACRO or 0.5×. A black frame is never saved:
   the shot waits for a real picture, and says so if it can't get one.
+- **The same white on every lens** — each lens is a sensor with its own white
+  balance, and the ultra-wide renders paper dull and tinted with its blacks
+  lifted. iOS Safari can't lock either, so each saved shot is corrected from
+  the page itself: the paper's white (the brightest part that isn't burnt out)
+  is brought to one neutral white, and the ultra-wide's (0.5× and MACRO)
+  darkest ink is pulled back towards black. A page that isn't near-white — a
+  yellow pad — is left alone, and so is a page with no ink to find. The
+  viewfinder still shows the lens's own colour; only the saved photo is
+  corrected.
 - **Crop editor** — a page opens on the actual photo with the crop's corner
   and edge handles (and **Full** / **Auto**). **Apply** shows the cropped
   result alone, at full size, where it can be turned; **Edit** goes back to

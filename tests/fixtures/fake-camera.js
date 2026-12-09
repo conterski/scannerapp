@@ -11,7 +11,7 @@
  * delivered — and applyConstraints picks again, as a phone would. A frame is
  * repainted every 33 ms with a pixel of jitter, so frames keep arriving and
  * no two are identical. The scene is cropped to each format, never stretched.
- * `cameras` — [{ label, deviceId }] — is the phone's list of cameras, as
+ * `cameras` — [{ label, deviceId, look }] — is the phone's list of cameras, as
  * enumerateDevices gives it; the first is the one a request with no
  * `deviceId` is answered by, as a fused iOS camera answers, and a request
  * naming a `deviceId` gets that camera or fails. Without it the phone has
@@ -19,6 +19,10 @@
  * reconfiguration, which camera is running (`activeDeviceId`), and
  * `truthInFrame()` gives the page's true corners in the frames being sent;
  * setting `blank` makes the frames black, as a camera between lenses sends.
+ * A camera's `look` — { tint: [r, g, b] multipliers, lift: shades } — is how
+ * its lens renders the scene: tinted, as a lens with a white balance of its
+ * own does, and with its blacks lifted off zero, as glare and a flat tone
+ * curve do. Applied once to a copy of the scene, so frames stay cheap.
  *
  * Needs SyntheticScenes. Exposes window.FakeCamera.
  */
@@ -48,11 +52,29 @@
     return formats.slice().sort((a, b) => aspectCost(a) - aspectCost(b) || sizeCost(a) - sizeCost(b))[0];
   }
 
+  /** A copy of `source` as a lens with `look` would render it. */
+  function lookedAt(source, { tint = [1, 1, 1], lift = 0 }) {
+    const canvas = document.createElement("canvas");
+    canvas.width = source.width; canvas.height = source.height;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(source, 0, 0);
+    const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const { data } = image;
+    for (let i = 0; i < data.length; i += 4) {
+      for (let channel = 0; channel < 3; channel++) {
+        data[i + channel] = lift + data[i + channel] * tint[channel] * (255 - lift) / 255;
+      }
+    }
+    ctx.putImageData(image, 0, 0);
+    return canvas;
+  }
+
   function install({ scene, formats, cameras = null }) {
     const spec = typeof scene === "object" ? { seed: 1, ...scene } : SyntheticScenes.SCENES.find((candidate) => candidate.name === scene);
     if (!spec) throw new Error(`No synthetic scene named ${scene}`);
     const rendered = SyntheticScenes.render(spec);
     const state = { requests: [], applied: [], activeDeviceId: null, blank: false };
+    const looks = new Map(); // deviceId → the scene as that camera renders it
 
     if (cameras) {
       navigator.mediaDevices.enumerateDevices = async () =>
@@ -69,6 +91,8 @@
         throw error;
       }
       state.activeDeviceId = camera ? camera.deviceId : null;
+      if (camera && camera.look && !looks.has(camera.deviceId)) looks.set(camera.deviceId, lookedAt(rendered.canvas, camera.look));
+      const source = (camera && looks.get(camera.deviceId)) || rendered.canvas;
       const canvas = document.createElement("canvas");
       const ctx = canvas.getContext("2d");
       const resize = ([width, height]) => { canvas.width = width; canvas.height = height; };
@@ -78,7 +102,6 @@
       // its video modes: the scene's own proportions survive every format.
       const paint = () => {
         if (state.blank) { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height); return; }
-        const source = rendered.canvas;
         const scale = Math.max(canvas.width / source.width, canvas.height / source.height);
         const dx = (canvas.width - source.width * scale) / 2 + (tick % 3 - 1) * JITTER_PX;
         const dy = (canvas.height - source.height * scale) / 2;
@@ -89,7 +112,6 @@
       const timer = setInterval(paint, FRAME_INTERVAL_MS);
       // Where the page's true corners are in the frames being sent.
       state.truthInFrame = () => {
-        const source = rendered.canvas;
         const scale = Math.max(canvas.width / source.width, canvas.height / source.height);
         const dx = (canvas.width - source.width * scale) / 2, dy = (canvas.height - source.height * scale) / 2;
         return ImageUtils.mapCorners(rendered.truth, (p) => ({ x: p.x * scale + dx, y: p.y * scale + dy }));

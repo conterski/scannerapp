@@ -337,3 +337,73 @@ test("zoomed in, the outline finds a page that fills the zoomed view, and lies w
     expect(Math.hypot(x - expected[i][0], y - expected[i][1]), `corner ${i}`).toBeLessThan(0.03 * 390);
   });
 });
+
+// How a lens renders a page unless it is corrected: warm, and with its blacks lifted off zero.
+const WARM_AND_FLAT = { tint: [1, 0.92, 0.72], lift: 45 };
+const WARM_LENSES = [
+  { label: "Back Triple Camera", deviceId: "triple" },
+  { label: "Back Ultra Wide Camera", deviceId: "ultra", look: WARM_AND_FLAT },
+  { label: "Back Camera", deviceId: "main", look: WARM_AND_FLAT },
+  { label: "Front Camera", deviceId: "front" },
+];
+
+/** How the page reads in the middle of an <img> or <video>: the paper's mean
+ *  colour (its brightest tenth) and how dark the ink goes (its 5th
+ *  percentile). Runs in the page. */
+function measurePage(source) {
+  const sourceWidth = source.naturalWidth || source.videoWidth, sourceHeight = source.naturalHeight || source.videoHeight;
+  const canvas = document.createElement("canvas");
+  canvas.width = 400;
+  canvas.height = Math.round(sourceHeight * 400 / sourceWidth);
+  const context = canvas.getContext("2d", { willReadFrequently: true });
+  context.drawImage(source, 0, 0, canvas.width, canvas.height);
+  const width = Math.round(canvas.width * 0.3), height = Math.round(canvas.height * 0.3);
+  const { data } = context.getImageData(Math.round((canvas.width - width) / 2), Math.round((canvas.height - height) / 2), width, height);
+  const pixels = [];
+  for (let i = 0; i < data.length; i += 4) {
+    pixels.push({ rgb: [data[i], data[i + 1], data[i + 2]], light: 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2] });
+  }
+  pixels.sort((a, b) => a.light - b.light);
+  const brightest = pixels.slice(-Math.ceil(pixels.length * 0.1));
+  const paper = [0, 1, 2].map((c) => brightest.reduce((sum, pixel) => sum + pixel.rgb[c], 0) / brightest.length);
+  return { paper, ink: pixels[Math.floor(pixels.length * 0.05)].light };
+}
+const castOf = ({ paper }) => Math.max(...paper) - Math.min(...paper);
+
+test("Macro's shot has neutral paper and dark ink, however warm and flat the ultra-wide renders it", async ({ page }) => {
+  await openApp(page);
+  await openCamera(page, { cameras: WARM_LENSES });
+  await page.locator("#macroBtn").click();
+  await expect.poll(() => activeCamera(page)).toBe("ultra");
+  await expect(page.locator("#shutterBtn")).toBeEnabled();
+  await page.waitForTimeout(500);
+
+  // The lens itself: tinted paper, blacks well off zero.
+  const raw = await page.locator("#captureVideo").evaluate(measurePage);
+  expect(castOf(raw)).toBeGreaterThan(40);
+  expect(raw.ink).toBeGreaterThan(65);
+
+  await page.locator("#shutterBtn").click();
+  await expect(page.locator("#shotStrip img")).toHaveCount(1, { timeout: 30_000 });
+  const shot = await page.locator("#shotStrip img").evaluate(measurePage);
+  expect(castOf(shot)).toBeLessThan(8);
+  expect(Math.min(...shot.paper)).toBeGreaterThan(235);
+  expect(shot.ink).toBeLessThan(50);
+});
+
+test("the main lens's shot gets the same neutral paper, and its ink is left where it was", async ({ page }) => {
+  await openApp(page);
+  await openCamera(page, { cameras: WARM_LENSES });
+  expect(await activeCamera(page)).toBe("main");
+  await page.waitForTimeout(500);
+  const raw = await page.locator("#captureVideo").evaluate(measurePage);
+  expect(castOf(raw)).toBeGreaterThan(40);
+
+  await page.locator("#shutterBtn").click();
+  await expect(page.locator("#shotStrip img")).toHaveCount(1, { timeout: 30_000 });
+  const shot = await page.locator("#shotStrip img").evaluate(measurePage);
+  expect(castOf(shot)).toBeLessThan(8);
+  expect(Math.min(...shot.paper)).toBeGreaterThan(235);
+  // Only the ultra-wide's blacks are lifted back: the main lens's ink keeps what it had.
+  expect(shot.ink).toBeGreaterThan(65);
+});
