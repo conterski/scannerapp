@@ -1,5 +1,5 @@
-// The sharpening the ultra-wide's shots get (Sharpen): an edge is steepened,
-// and flat areas, noise and hue are left as they were.
+// The sharpening every lens's shots get (Sharpen): an edge is steepened, as
+// hard as it is told to, and flat areas, noise and hue are left as they were.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadScripts } from "../helpers/load-script.mjs";
@@ -44,6 +44,29 @@ test("a flat area, and noise as faint as a sensor makes it, are left alone", () 
   const original = image((x, y) => grey((x + y) % 2 === 0 ? 128 : 130));
   Sharpen.apply(noisy);
   assert.deepEqual([...noisy.data], [...original.data]);
+});
+
+test("a stronger amount steepens an edge more, and none given is the default strength", () => {
+  const soft = (x) => grey(x < 19 ? 80 : x === 19 ? 110 : x === 20 ? 170 : 200);
+  const sharpenedBy = (strength) => {
+    const shot = image((x) => soft(x));
+    Sharpen.apply(shot, strength);
+    return colour(shot, 20, 20)[0];
+  };
+  assert.ok(sharpenedBy({ amount: 0.9 }) > sharpenedBy({ amount: 0.3 }));
+  assert.ok(sharpenedBy({ amount: 0.3 }) > soft(20)[0]);
+  assert.equal(sharpenedBy(undefined), sharpenedBy({ amount: 0.6, radius: 2 }));
+});
+
+test("a larger radius reaches pixels further from the edge", () => {
+  const stepEdge = (x) => grey(x < 20 ? 80 : 200);
+  const threeAway = (radius) => {
+    const shot = image((x) => stepEdge(x));
+    Sharpen.apply(shot, { radius });
+    return colour(shot, 17, 20)[0];
+  };
+  assert.equal(threeAway(1), 80);   // the window never meets the edge
+  assert.ok(threeAway(4) < 80);     // it does, and the dark side is pushed darker
 });
 
 test("only brightness is sharpened: red, green and blue move together, so no colour fringes", () => {

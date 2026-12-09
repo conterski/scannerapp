@@ -32,6 +32,16 @@ test("each lens is its own full view, and 2× and 3× crop the main lens in", ()
   assert.ok(Math.abs(CaptureLens.viewFor(3).width - 1 / 3) < 1e-9);
 });
 
+test("every lens is sharpened, the ultra-wide, softer up close, a little harder than the main lens", () => {
+  for (const lens of [CaptureLens.ULTRA_WIDE, CaptureLens.MAIN]) {
+    const { amount, radius } = CaptureLens.sharpeningFor(lens);
+    assert.ok(amount > 0 && radius >= 1, lens);
+  }
+  assert.ok(CaptureLens.sharpeningFor(CaptureLens.MAIN).amount <= CaptureLens.sharpeningFor(CaptureLens.ULTRA_WIDE).amount);
+  // Whatever the step or Macro, the lens that is running is one of the two.
+  for (const step of CaptureLens.STEPS) assert.ok(CaptureLens.sharpeningFor(CaptureLens.lensFor(step)));
+});
+
 test("macro is the ultra-wide cropped to its middle two thirds, a little wider than the main lens's 1×", () => {
   assert.equal(CaptureLens.MACRO_CROP, 1.5);
   // Whatever step is set, macro's crop is the same one.

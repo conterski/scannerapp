@@ -440,6 +440,33 @@ function measurePage(source) {
 const castOf = ({ paper }) => Math.max(...paper) - Math.min(...paper);
 const difference = (a, b) => Math.max(...a.map((value, channel) => Math.abs(value - b[channel])));
 
+/** The strengths Sharpen is asked for, one per shot taken from now on. */
+const recordSharpening = (page) => page.evaluate(() => {
+  window.sharpenedWith = [];
+  const apply = window.Sharpen.apply;
+  window.Sharpen.apply = (imageData, strength) => { window.sharpenedWith.push(strength); return apply(imageData, strength); };
+});
+const sharpenedWith = (page) => page.evaluate(() => window.sharpenedWith);
+
+test("every lens's shots are sharpened, the ultra-wide's a little harder than the main lens's", async ({ page }) => {
+  await openApp(page);
+  await openCamera(page, { cameras: IPHONE_CAMERAS });
+  expect(await activeCamera(page)).toBe("main");
+  await recordSharpening(page);
+  await page.locator("#shutterBtn").click();
+  await expect(page.locator("#shotStrip img")).toHaveCount(1, { timeout: 30_000 });
+
+  await page.locator("#macroBtn").click();
+  await expect.poll(() => activeCamera(page)).toBe("ultra");
+  await expect(page.locator("#shutterBtn")).toBeEnabled();
+  await page.locator("#shutterBtn").click();
+  await expect(page.locator("#shotStrip img")).toHaveCount(2, { timeout: 30_000 });
+
+  const [main, ultraWide] = await sharpenedWith(page);
+  expect(main).toEqual({ amount: 0.5, radius: 2 });
+  expect(ultraWide).toEqual({ amount: 0.6, radius: 2 });
+});
+
 test("a page shot in Macro is saved the same as shot at 1×, from lenses that render it differently", async ({ page }) => {
   await openApp(page);
   await openCamera(page, { cameras: DIFFERENT_LENSES });

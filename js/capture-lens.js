@@ -33,6 +33,15 @@
   // little wider than 1× (about 0.75×) and keeps 44% of them.
   const MACRO_CROP = 1.5;
 
+  // How hard each lens's shots are sharpened (see Sharpen): every lens's
+  // frame is video, softer than a still. The ultra-wide is softer again up
+  // close, so it gets more; the main lens's own frames hold more detail, and
+  // pushed harder its thin printed rules grow halos.
+  const SHARPENING = {
+    [ULTRA_WIDE]: { amount: 0.6, radius: 2 },
+    [MAIN]: { amount: 0.5, radius: 2 },
+  };
+
   const BACK_CAMERA = /back|rear|environment/i;
   const ULTRA_WIDE_LABEL = /ultra[\s-]?wide/i;
   // iOS names the lenses it fuses into one switching camera, and the
@@ -81,6 +90,11 @@
     return isMacro() ? ULTRA_WIDE : lensFor(step());
   }
 
+  /** The { amount, radius } `lens`'s shots are sharpened by. */
+  function sharpeningFor(lens) {
+    return SHARPENING[lens];
+  }
+
   /** The crop-zoom of a step and macro setting: 0.5× and 1× are each lens's
    *  own full view, 2× and 3× zoom the main lens in, and Macro crops the
    *  ultra-wide to look like 1×. */
@@ -126,6 +140,6 @@
   window.CaptureLens = {
     STEPS, ULTRA_WIDE, MAIN, MACRO_CROP,
     loadPersistedSetting,
-    step, setStep, isMacro, setMacro, lensFor, currentLens, zoomFor, zoom, viewFor, clipFor, pickDevice,
+    step, setStep, isMacro, setMacro, lensFor, currentLens, sharpeningFor, zoomFor, zoom, viewFor, clipFor, pickDevice,
   };
 })();
