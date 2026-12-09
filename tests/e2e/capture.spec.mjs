@@ -338,12 +338,14 @@ test("zoomed in, the outline finds a page that fills the zoomed view, and lies w
   });
 });
 
-// How a lens renders a page unless it is corrected: warm, and with its blacks lifted off zero.
-const WARM_AND_FLAT = { tint: [1, 0.92, 0.72], lift: 45 };
-const WARM_LENSES = [
+// How two lenses render one page unless it is corrected. The ultra-wide: warm,
+// with its blacks lifted well off zero. The main lens: a little warm, a little lifted.
+const ULTRA_WIDE_LOOK = { tint: [1, 0.92, 0.72], lift: 45 };
+const MAIN_LOOK = { tint: [1, 0.97, 0.95], lift: 8 };
+const DIFFERENT_LENSES = [
   { label: "Back Triple Camera", deviceId: "triple" },
-  { label: "Back Ultra Wide Camera", deviceId: "ultra", look: WARM_AND_FLAT },
-  { label: "Back Camera", deviceId: "main", look: WARM_AND_FLAT },
+  { label: "Back Ultra Wide Camera", deviceId: "ultra", look: ULTRA_WIDE_LOOK },
+  { label: "Back Camera", deviceId: "main", look: MAIN_LOOK },
   { label: "Front Camera", deviceId: "front" },
 ];
 
@@ -369,41 +371,36 @@ function measurePage(source) {
   return { paper, ink: pixels[Math.floor(pixels.length * 0.05)].light };
 }
 const castOf = ({ paper }) => Math.max(...paper) - Math.min(...paper);
+const difference = (a, b) => Math.max(...a.map((value, channel) => Math.abs(value - b[channel])));
 
-test("Macro's shot has neutral paper and dark ink, however warm and flat the ultra-wide renders it", async ({ page }) => {
+test("a page shot in Macro is saved the same as shot at 1×, from lenses that render it differently", async ({ page }) => {
   await openApp(page);
-  await openCamera(page, { cameras: WARM_LENSES });
+  await openCamera(page, { cameras: DIFFERENT_LENSES });
+  expect(await activeCamera(page)).toBe("main");
+  await page.waitForTimeout(500);
+  const rawMain = await page.locator("#captureVideo").evaluate(measurePage);
+  await page.locator("#shutterBtn").click();
+  await expect(page.locator("#shotStrip img")).toHaveCount(1, { timeout: 30_000 });
+
   await page.locator("#macroBtn").click();
   await expect.poll(() => activeCamera(page)).toBe("ultra");
   await expect(page.locator("#shutterBtn")).toBeEnabled();
   await page.waitForTimeout(500);
-
-  // The lens itself: tinted paper, blacks well off zero.
-  const raw = await page.locator("#captureVideo").evaluate(measurePage);
-  expect(castOf(raw)).toBeGreaterThan(40);
-  expect(raw.ink).toBeGreaterThan(65);
-
+  const rawMacro = await page.locator("#captureVideo").evaluate(measurePage);
   await page.locator("#shutterBtn").click();
-  await expect(page.locator("#shotStrip img")).toHaveCount(1, { timeout: 30_000 });
-  const shot = await page.locator("#shotStrip img").evaluate(measurePage);
-  expect(castOf(shot)).toBeLessThan(8);
-  expect(Math.min(...shot.paper)).toBeGreaterThan(235);
-  expect(shot.ink).toBeLessThan(50);
-});
+  await expect(page.locator("#shotStrip img")).toHaveCount(2, { timeout: 30_000 });
 
-test("the main lens's shot gets the same neutral paper, and its ink is left where it was", async ({ page }) => {
-  await openApp(page);
-  await openCamera(page, { cameras: WARM_LENSES });
-  expect(await activeCamera(page)).toBe("main");
-  await page.waitForTimeout(500);
-  const raw = await page.locator("#captureVideo").evaluate(measurePage);
-  expect(castOf(raw)).toBeGreaterThan(40);
+  // The control: the two lenses really do render the page apart, in colour and in black.
+  expect(difference(rawMain.paper, rawMacro.paper)).toBeGreaterThan(30);
+  expect(rawMacro.ink - rawMain.ink).toBeGreaterThan(25);
 
-  await page.locator("#shutterBtn").click();
-  await expect(page.locator("#shotStrip img")).toHaveCount(1, { timeout: 30_000 });
-  const shot = await page.locator("#shotStrip img").evaluate(measurePage);
-  expect(castOf(shot)).toBeLessThan(8);
-  expect(Math.min(...shot.paper)).toBeGreaterThan(235);
-  // Only the ultra-wide's blacks are lifted back: the main lens's ink keeps what it had.
-  expect(shot.ink).toBeGreaterThan(65);
+  const shots = [await page.locator("#shotStrip img").nth(0).evaluate(measurePage), await page.locator("#shotStrip img").nth(1).evaluate(measurePage)];
+  for (const shot of shots) {
+    expect(castOf(shot)).toBeLessThan(8); // neutral paper...
+    expect(Math.min(...shot.paper)).toBeGreaterThan(235); // ...at the one white...
+    expect(shot.ink).toBeLessThan(60); // ...and ink at a real black
+  }
+  // The same page, from either lens, saved alike.
+  expect(difference(shots[0].paper, shots[1].paper)).toBeLessThan(8);
+  expect(Math.abs(shots[0].ink - shots[1].ink)).toBeLessThan(15);
 });

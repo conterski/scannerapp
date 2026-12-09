@@ -1,85 +1,111 @@
-// The white balance a shot is brought to (WhiteBalance): where the page's
-// white is found, when a page is left alone, and how the ultra-wide's lifted
-// blacks are pulled back — on ImageData-shaped pages, no browser needed.
+// The white and black every lens's shot is brought to (WhiteBalance): where
+// the page's white and ink are found, what is left alone, and that two lenses
+// rendering one page differently end up rendering it the same — driven with
+// ImageData-shaped pages and, for the lenses, the numbers measured off a real
+// 1× and Macro shot of one receipt. No browser needed.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadScripts } from "../helpers/load-script.mjs";
 
-const { WhiteBalance } = loadScripts(["js/white-balance.js"]);
+const { WhiteBalance } = loadScripts(["js/image-utils.js", "js/white-balance.js"]);
+const { TARGET_WHITE, TARGET_BLACK } = WhiteBalance;
 
-const WIDTH = 100, HEIGHT = 100;
-const INK_EVERY = 12; // about 8% of the page is ink
+const SIZE = 100;
+const INK_EVERY = 12;      // about 8% of a page is ink
+const BAND = [60, 70];     // the rows of a page a colour band covers
 
-/** A page of paper with ink on one pixel in INK_EVERY, as ImageData. */
-function page({ paper, ink = null, width = WIDTH, height = HEIGHT }) {
-  const data = new Uint8ClampedArray(width * height * 4);
-  for (let i = 0; i < width * height; i++) {
-    const colour = ink && i % INK_EVERY === 0 ? ink : paper;
-    data.set([...colour, 255], i * 4);
+// Paper, ink and a coloured band as one lens rendered a receipt: measured off
+// a 1× and a Macro shot of the same page. Macro's paper runs lighter, its ink
+// is lifted off black, and its red is lighter and less saturated.
+const MAIN_LENS = { paper: [227, 228, 223], ink: [75, 75, 75], red: [178, 71, 59] };
+const MACRO_LENS = { paper: [238, 237, 233], ink: [90, 90, 90], red: [195, 82, 74] };
+
+/** A SIZE × SIZE ImageData whose pixel at (x, y) is `pixelAt(x, y)`. */
+function image(pixelAt) {
+  const data = new Uint8ClampedArray(SIZE * SIZE * 4);
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) data.set([...pixelAt(x, y), 255], (y * SIZE + x) * 4);
   }
-  return { width, height, data };
+  return { width: SIZE, height: SIZE, data };
 }
 
-const pixel = (imageData, index) => [...imageData.data.slice(index * 4, index * 4 + 3)];
-const PAPER_PIXEL = 1, INK_PIXEL = 0; // by the page() layout
+/** A printed page: paper, ink on one pixel in INK_EVERY, and a red band. */
+function printed({ paper, ink, red }) {
+  return (x, y) => {
+    if ((y * SIZE + x) % INK_EVERY === 0) return ink;
+    return red && y >= BAND[0] && y < BAND[1] ? red : paper;
+  };
+}
 
-function balanced(imageData, box = null, options = undefined) {
-  const levels = WhiteBalance.levelsFor(imageData, box, options);
+const rectangle = (left, top, right, bottom) => ({
+  tl: { x: left, y: top }, tr: { x: right, y: top }, br: { x: right, y: bottom }, bl: { x: left, y: bottom },
+});
+
+const pixel = (imageData, x, y) => [...imageData.data.slice((y * SIZE + x) * 4, (y * SIZE + x) * 4 + 3)];
+
+/** `imageData` brought to its levels; the levels, or null when it was left. */
+function balanced(imageData, page = null) {
+  const levels = WhiteBalance.levelsFor(imageData, page);
   if (levels) WhiteBalance.apply(imageData, levels);
   return levels;
 }
 
-test("a warm page's paper comes out neutral, at the one white every lens is brought to", () => {
-  const shot = page({ paper: [235, 220, 170], ink: [70, 65, 50] });
-  const levels = balanced(shot);
-  assert.deepEqual([...levels.white].map(Math.round), [235, 220, 170]);
-  for (const value of pixel(shot, PAPER_PIXEL)) assert.equal(value, WhiteBalance.TARGET_WHITE);
-});
-
-test("a neutral near-white page is hardly moved", () => {
-  const shot = page({ paper: [240, 240, 240], ink: [40, 40, 40] });
-  balanced(shot);
-  for (const value of pixel(shot, PAPER_PIXEL)) assert.ok(Math.abs(value - WhiteBalance.TARGET_WHITE) <= 1);
-});
-
-test("black is only lifted when asked: the main lens's ink is left where it is", () => {
-  const withoutLift = page({ paper: [200, 200, 200], ink: [70, 70, 70] });
-  const withLift = page({ paper: [200, 200, 200], ink: [70, 70, 70] });
-  balanced(withoutLift);
-  const levels = balanced(withLift, null, { liftBlack: true });
-  assert.equal(levels.black, 60); // the darkest ink, held to the cap
-  // Without the lift the ink only scales with the paper: 70 → about 86.
-  assert.ok(pixel(withoutLift, INK_PIXEL)[0] > 80);
-  // With it, ink is pulled well down and the paper still lands on the same white.
-  assert.ok(pixel(withLift, INK_PIXEL)[0] < 30);
-  assert.equal(pixel(withLift, PAPER_PIXEL)[0], WhiteBalance.TARGET_WHITE);
-});
-
-test("a page with no ink has no black to find: nothing is stretched", () => {
-  const blank = page({ paper: [200, 200, 200] });
-  for (let i = 0; i < blank.width * blank.height; i += 7) blank.data[i * 4] = 197; // a little noise
-  assert.equal(WhiteBalance.levelsFor(blank, null, { liftBlack: true }).black, 0);
-});
-
-test("a page that is coloured, not tinted, is left alone", () => {
-  // A yellow legal pad: blue far below green.
-  assert.equal(WhiteBalance.levelsFor(page({ paper: [240, 230, 120], ink: [40, 40, 40] }), null), null);
-});
-
-test("a page too dark, burnt out, or too small to judge is left alone", () => {
-  assert.equal(WhiteBalance.levelsFor(page({ paper: [60, 60, 60], ink: [10, 10, 10] }), null), null);
-  assert.equal(WhiteBalance.levelsFor(page({ paper: [255, 255, 255] }), null), null);
-  assert.equal(WhiteBalance.levelsFor(page({ paper: [220, 220, 220] }), { x: 0, y: 0, width: 10, height: 10 }), null);
-});
-
-test("only the box is judged, so the desk around a page does not set its white", () => {
-  // Warm paper on the left, a cold bluish page on the right.
-  const shot = page({ paper: [235, 220, 170] });
-  for (let y = 0; y < HEIGHT; y++) {
-    for (let x = 50; x < WIDTH; x++) shot.data.set([190, 220, 240, 255], (y * WIDTH + x) * 4);
+test("a lens's page lands on the one white and the one black, whatever the lens rendered", () => {
+  for (const lens of [MAIN_LENS, MACRO_LENS]) {
+    const shot = image(printed(lens));
+    balanced(shot);
+    // (1, 0) is paper and (0, 0) is ink in printed()'s layout.
+    for (const value of pixel(shot, 1, 0)) assert.equal(value, TARGET_WHITE);
+    for (const value of pixel(shot, 0, 0)) assert.ok(Math.abs(value - TARGET_BLACK) <= 1, `ink ${value}`);
   }
-  const left = WhiteBalance.levelsFor(shot, { x: 0, y: 0, width: 50, height: HEIGHT });
-  assert.deepEqual([...left.white].map(Math.round), [235, 220, 170]);
-  // A box off the image is no box at all: the whole image is judged.
-  assert.ok(WhiteBalance.levelsFor(shot, { x: 500, y: 500, width: 10, height: 10 }));
+});
+
+test("a colour comes out the same from the main lens and from Macro", () => {
+  const rendered = [MAIN_LENS, MACRO_LENS].map((lens) => {
+    const shot = image(printed(lens));
+    balanced(shot);
+    return pixel(shot, 1, BAND[0]); // the band's red, away from any ink
+  });
+  // Macro's red was 17, 11 and 15 levels off the main lens's; corrected it is within a few.
+  rendered[0].forEach((value, channel) => assert.ok(Math.abs(value - rendered[1][channel]) <= 9, `channel ${channel}: ${rendered}`));
+});
+
+test("Macro's blacks are found where they really are, however far off zero", () => {
+  const levels = WhiteBalance.levelsFor(image(printed(MACRO_LENS)), null);
+  assert.equal(levels.black, 90);
+});
+
+test("a page with no ink has no black to find, and light pencil is not stretched", () => {
+  const noise = (x, y) => ((x + y) % 7 === 0 ? [197, 197, 197] : [200, 200, 200]);
+  assert.equal(WhiteBalance.levelsFor(image(noise), null).black, 0);
+  assert.equal(WhiteBalance.levelsFor(image(printed({ paper: [230, 230, 230], ink: [140, 140, 140] })), null).black, 0);
+});
+
+test("only the page is judged: the desk around it sets neither its white nor its black", () => {
+  const onPage = printed(MAIN_LENS);
+  const bright = [240, 240, 170], dark = [10, 10, 10];
+  // The page is 20..80 square; the desk, which is most of the picture, is warm and bright, or nearly black.
+  const page = rectangle(20, 20, 80, 80);
+  const onDesk = (desk) => (x, y) => (x >= 20 && x < 80 && y >= 20 && y < 80 ? onPage(x, y) : desk);
+  const warmDesk = WhiteBalance.levelsFor(image(onDesk(bright)), page);
+  assert.deepEqual([...warmDesk.white].map(Math.round), MAIN_LENS.paper);
+  const darkDesk = WhiteBalance.levelsFor(image(onDesk(dark)), page);
+  assert.equal(darkDesk.black, 75);
+  // The same pictures without the page: the dark desk is taken for ink.
+  assert.ok(WhiteBalance.levelsFor(image(onDesk(dark)), null).black <= 10);
+});
+
+test("a page turned on its corner is judged by the diamond it is, not the box around it", () => {
+  const onPage = printed(MAIN_LENS);
+  const diamond = { tl: { x: 50, y: 5 }, tr: { x: 95, y: 50 }, br: { x: 50, y: 95 }, bl: { x: 5, y: 50 } };
+  const inDiamond = (x, y) => Math.abs(x - 50) + Math.abs(y - 50) < 45;
+  const shot = image((x, y) => (inDiamond(x, y) ? onPage(x, y) : [5, 5, 5])); // black corners of desk
+  assert.equal(WhiteBalance.levelsFor(shot, diamond).black, 75);
+});
+
+test("a page that is coloured, too dark, burnt out or too small to judge is left alone", () => {
+  assert.equal(WhiteBalance.levelsFor(image(printed({ paper: [240, 230, 120], ink: [40, 40, 40] })), null), null); // a yellow pad
+  assert.equal(WhiteBalance.levelsFor(image(printed({ paper: [60, 60, 60], ink: [10, 10, 10] })), null), null);
+  assert.equal(WhiteBalance.levelsFor(image(printed({ paper: [255, 255, 255], ink: [255, 255, 255] })), null), null);
+  assert.equal(WhiteBalance.levelsFor(image(printed(MAIN_LENS)), rectangle(40, 40, 50, 50)), null);
 });
