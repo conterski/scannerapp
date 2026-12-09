@@ -183,7 +183,7 @@ test("0.5× is the whole ultra-wide view, and the zoom row and the Macro button 
   await expect(page.locator('.zoom-chip[data-step="2"]')).toHaveClass(/is-on/);
 });
 
-test("Macro is the ultra-wide cropped to its middle two thirds, a little wider than 1×", async ({ page }) => {
+test("Macro is the ultra-wide cropped to its middle four fifths, a little wider than 1×", async ({ page }) => {
   await openApp(page);
   await openCamera(page, { cameras: IPHONE_CAMERAS });
 
@@ -193,16 +193,17 @@ test("Macro is the ultra-wide cropped to its middle two thirds, a little wider t
   await expect(page.locator("#macroBtn")).toHaveAttribute("aria-pressed", "true");
   await expect(page.locator(".zoom-chip[data-step].is-on")).toHaveCount(0); // macro is a view of its own
   const shown = await zoomShown(page);
-  expect(shown.zoom).toBe("1.5");
-  // A 3:4 frame letterboxed on 390×844 is 390×520; two thirds of it is 260×347, centred.
-  expect(shown.vertical).toBeCloseTo(248.67, 1);
-  expect(shown.horizontal).toBeCloseTo(65, 1);
+  expect(shown.zoom).toBe("1.25");
+  // A 3:4 frame letterboxed on 390×844 is 390×520; four fifths of it is 312×416, centred.
+  expect(shown.vertical).toBeCloseTo(214, 1);
+  expect(shown.horizontal).toBeCloseTo(39, 1);
 
-  // What is kept is what is shown: the middle two thirds of the ultra-wide's frame.
+  // What is kept is what is shown: the middle four fifths of the ultra-wide's
+  // 3024×4032 frame, 2419×3226, brought to the 2850 long edge the photo is capped at.
   await page.locator("#shutterBtn").click();
   await expect(page.locator("#shotStrip img")).toHaveCount(1, { timeout: 30_000 });
   const size = await page.locator("#shotStrip img").evaluate((image) => [image.naturalWidth, image.naturalHeight]);
-  expect(size).toEqual([2016, 2688]);
+  expect(size).toEqual([2138, 2850]);
 
   // Off again: the zoom step it was on, on its own lens.
   await page.locator("#macroBtn").click();
@@ -217,7 +218,7 @@ test("Macro is the ultra-wide cropped to its middle two thirds, a little wider t
   await page.locator("#macroBtn").click();
   await expect(page.locator("#macroBtn")).toHaveAttribute("aria-pressed", "true");
   expect(await page.evaluate(() => window.cameraLog.requests.length)).toBe(opened);
-  expect((await zoomShown(page)).zoom).toBe("1.5");
+  expect((await zoomShown(page)).zoom).toBe("1.25");
 });
 
 test("the lens choice is remembered for the next time the camera opens", async ({ page }) => {

@@ -25,8 +25,8 @@ Turn photos of documents into clean scans, entirely in the browser — nothing i
   **0.5× / 1× / 2× / 3×** row with **MACRO** beside 3×, in one centred group. 0.5× is the ultra-wide
   lens in full, 1× the main lens, and 2× and 3× a centred crop of it. MACRO
   is the ultra-wide too, for how close it focuses, but cropped to its middle
-  two thirds — a little wider than 1×, keeping more detail than a tighter
-  crop would. The
+  four fifths — a little wider than 1×, so the phone is held a little closer,
+  keeping more detail than a tighter crop would. The
   viewfinder shows exactly the part a shot keeps. The page opens one lens by
   name and keeps it, so the phone's own switching between lenses can't happen
   mid-session; the choice is remembered. A phone whose browser lists no
