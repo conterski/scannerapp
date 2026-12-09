@@ -34,8 +34,9 @@ Turn photos of documents into clean scans, entirely in the browser — nothing i
   the shot waits for a real picture, and says so if it can't get one.
 - **The same look on every lens** — each lens is a sensor with its own white
   balance and tone curve, and the ultra-wide renders the same page lighter,
-  with its blacks lifted and its colours flatter. iOS Safari can lock
-  neither, so each saved shot is corrected from the page itself, judged
+  with its blacks lifted and its colours flatter. Whether the browser lets a
+  page lock them varies (see **LOCK**), so each saved shot is corrected from
+  the page itself, whatever the lock does, judged
   inside the outline the viewfinder drew: the paper's white (the brightest
   part that isn't burnt out) and the ink's black (its darkest part) are
   moved to the same two targets for every lens, so one page comes out one
@@ -45,6 +46,12 @@ Turn photos of documents into clean scans, entirely in the browser — nothing i
   Every lens goes through the same resolution and JPEG settings. The
   viewfinder still shows the lens's own colour; only the saved photo is
   corrected.
+- **LOCK** — frame the page, tap LOCK, and the camera holds its exposure and
+  white balance for every shot after, instead of re-metering on whatever is
+  in view at each tap. It appears only if the browser reports a control it
+  can hold, and the line beside the frame size says which (`lock exposure +
+  white balance`, or `no lock`). A new lens is a new camera, so the lock
+  starts off again there; a zoom step on the same lens keeps it.
 - **Crop editor** — a page opens on the actual photo with the crop's corner
   and edge handles (and **Full** / **Auto**). **Apply** shows the cropped
   result alone, at full size, where it can be turned; **Edit** goes back to

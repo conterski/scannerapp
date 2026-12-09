@@ -19,6 +19,8 @@
  * reconfiguration, which camera is running (`activeDeviceId`), and
  * `truthInFrame()` gives the page's true corners in the frames being sent;
  * setting `blank` makes the frames black, as a camera between lenses sends.
+ * `capabilities` is what each track's getCapabilities reports — nothing, like
+ * iOS Safari mostly, unless given, e.g. { exposureMode: ["continuous", "manual"] }.
  * A camera's `look` — { tint: [r, g, b] multipliers, lift: shades } — is how
  * its lens renders the scene: tinted, as a lens with a white balance of its
  * own does, and with its blacks lifted off zero, as glare and a flat tone
@@ -69,7 +71,7 @@
     return canvas;
   }
 
-  function install({ scene, formats, cameras = null }) {
+  function install({ scene, formats, cameras = null, capabilities = {} }) {
     const spec = typeof scene === "object" ? { seed: 1, ...scene } : SyntheticScenes.SCENES.find((candidate) => candidate.name === scene);
     if (!spec) throw new Error(`No synthetic scene named ${scene}`);
     const rendered = SyntheticScenes.render(spec);
@@ -121,7 +123,7 @@
       const stop = track.stop.bind(track);
       track.stop = () => { clearInterval(timer); stop(); };
       track.getSettings = () => ({ width: canvas.width, height: canvas.height, frameRate: 30, deviceId: camera ? camera.deviceId : undefined });
-      track.getCapabilities = () => ({});
+      track.getCapabilities = () => capabilities;
       track.applyConstraints = async (next) => {
         state.applied.push(next);
         if (next && (next.width || next.height || next.aspectRatio)) { resize(chooseFormat(formats, next)); paint(); }

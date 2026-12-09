@@ -24,8 +24,8 @@ const IPHONE_CAMERAS = [
 ];
 const ONE_LENS_CAMERAS = [{ label: "Back Camera", deviceId: "main" }, { label: "Front Camera", deviceId: "front" }];
 
-async function openCamera(page, { scene = "plain-wood-flat", formats = FULL_4_3, cameras = null } = {}) {
-  await page.evaluate(({ scene, formats, cameras }) => { window.cameraLog = FakeCamera.install({ scene, formats, cameras }); }, { scene, formats, cameras });
+async function openCamera(page, { scene = "plain-wood-flat", formats = FULL_4_3, cameras = null, capabilities = {} } = {}) {
+  await page.evaluate(({ scene, formats, cameras, capabilities }) => { window.cameraLog = FakeCamera.install({ scene, formats, cameras, capabilities }); }, { scene, formats, cameras, capabilities });
   await page.locator("#cameraBtn").click();
   await expect(page.locator("#shutterBtn")).toBeEnabled({ timeout: 60_000 });
 }
@@ -35,21 +35,21 @@ const outlineShown = (page) => expect(page.locator("#captureOutline")).not.toHav
 test("a phone with a full-size 4:3 frame is given it", async ({ page }) => {
   await openApp(page);
   await openCamera(page, { formats: FULL_4_3 });
-  await expect(page.locator("#frameInfo")).toHaveText("3024×4032 · 30 fps → 2850");
+  await expect(page.locator("#frameInfo")).toHaveText("3024×4032 · 30 fps → 2850 · no lock");
   expect(await page.evaluate(() => window.cameraLog.applied.length)).toBe(0);
 });
 
 test("a phone offering only 16:9 keeps its 16:9 frame, asked once", async ({ page }) => {
   await openApp(page);
   await openCamera(page, { formats: ONLY_16_9 });
-  await expect(page.locator("#frameInfo")).toHaveText("2160×3840 · 30 fps → 2850");
+  await expect(page.locator("#frameInfo")).toHaveText("2160×3840 · 30 fps → 2850 · no lock");
   expect(await page.evaluate(() => window.cameraLog.applied.length)).toBe(0);
 });
 
 test("a phone whose 4:3 frames are small is switched to its larger 16:9 frame, once", async ({ page }) => {
   await openApp(page);
   await openCamera(page, { formats: SMALL_4_3 });
-  await expect(page.locator("#frameInfo")).toHaveText("2160×3840 · 30 fps → 2850");
+  await expect(page.locator("#frameInfo")).toHaveText("2160×3840 · 30 fps → 2850 · no lock");
   expect(await page.evaluate(() => window.cameraLog.applied.length)).toBe(1);
 });
 
@@ -60,7 +60,7 @@ test("a phone that keeps its small 4:3 frame when asked to switch is not waited 
   await page.locator("#cameraBtn").click();
   await expect(page.locator("#shutterBtn")).toBeEnabled({ timeout: 60_000 });
   expect(Date.now() - clicked).toBeLessThan(1500); // the resize deadline is 2 s
-  await expect(page.locator("#frameInfo")).toHaveText("1440×1920 · 30 fps");
+  await expect(page.locator("#frameInfo")).toHaveText("1440×1920 · 30 fps · no lock");
 });
 
 test("the outline sits on the page as the letterboxed preview shows it", async ({ page }) => {
@@ -292,6 +292,73 @@ test("a lens that will not open is put back, and the camera carries on", async (
   expect(await activeCamera(page)).toBe("main");
   await page.locator("#shutterBtn").click();
   await expect(page.locator("#shotStrip img")).toHaveCount(1, { timeout: 30_000 });
+});
+
+const HOLDABLE = { exposureMode: ["continuous", "manual"], whiteBalanceMode: ["continuous", "manual"] };
+const appliedConstraints = (page) => page.evaluate(() => window.cameraLog.applied.map((next) => next.advanced[0]));
+
+test("a phone that reports no exposure control gets no lock, and the readout says so", async ({ page }) => {
+  await openApp(page);
+  await openCamera(page);
+  await expect(page.locator("#lockBtn")).toBeHidden();
+  await expect(page.locator("#frameInfo")).toHaveText(/ · no lock$/);
+});
+
+test("a phone that can hold its exposure and white balance gets a lock that does so, and lets go", async ({ page }) => {
+  await openApp(page);
+  await openCamera(page, { capabilities: HOLDABLE });
+  await expect(page.locator("#frameInfo")).toHaveText(/ · lock exposure \+ white balance$/);
+  await expect(page.locator("#lockBtn")).toHaveAttribute("aria-pressed", "false");
+
+  await page.locator("#lockBtn").click();
+  await expect(page.locator("#lockBtn")).toHaveClass(/is-on/);
+  expect(await appliedConstraints(page)).toEqual([{ exposureMode: "manual" }, { whiteBalanceMode: "manual" }]);
+
+  await page.locator("#lockBtn").click();
+  await expect(page.locator("#lockBtn")).not.toHaveClass(/is-on/);
+  expect((await appliedConstraints(page)).slice(2)).toEqual([{ exposureMode: "continuous" }, { whiteBalanceMode: "continuous" }]);
+});
+
+test("a control that only meters once is held by metering once, and one that is missing is left alone", async ({ page }) => {
+  await openApp(page);
+  await openCamera(page, { capabilities: { exposureMode: ["continuous", "single-shot"] } });
+  await expect(page.locator("#frameInfo")).toHaveText(/ · lock exposure$/);
+  await page.locator("#lockBtn").click();
+  await expect(page.locator("#lockBtn")).toHaveClass(/is-on/);
+  expect(await appliedConstraints(page)).toEqual([{ exposureMode: "single-shot" }]);
+});
+
+test("a lock the phone refuses is not shown as on", async ({ page }) => {
+  await openApp(page);
+  await openCamera(page, { capabilities: HOLDABLE });
+  await page.evaluate(() => {
+    const track = document.getElementById("captureVideo").srcObject.getVideoTracks()[0];
+    track.applyConstraints = async () => { throw new Error("refused"); };
+  });
+  await page.locator("#lockBtn").click();
+  await expect(page.locator("#lockBtn")).toHaveAttribute("aria-pressed", "false");
+  await expect(page.locator("#lockBtn")).not.toHaveClass(/is-on/);
+});
+
+test("a new lens is a new camera: the lock starts off again, for the page to be framed first", async ({ page }) => {
+  await openApp(page);
+  await openCamera(page, { cameras: IPHONE_CAMERAS, capabilities: HOLDABLE });
+  await page.locator("#lockBtn").click();
+  await expect(page.locator("#lockBtn")).toHaveClass(/is-on/);
+
+  await page.locator('.zoom-chip[data-step="0.5"]').click();
+  await expect(page.locator('.zoom-chip[data-step="0.5"]')).toHaveClass(/is-on/);
+  await expect(page.locator("#lockBtn")).not.toHaveClass(/is-on/);
+  await expect(page.locator("#lockBtn")).toBeVisible();
+});
+
+test("a zoom step on the same lens keeps the lock, since the camera is the same", async ({ page }) => {
+  await openApp(page);
+  await openCamera(page, { cameras: IPHONE_CAMERAS, capabilities: HOLDABLE });
+  await page.locator("#lockBtn").click();
+  await page.locator('.zoom-chip[data-step="2"]').click();
+  await expect(page.locator('.zoom-chip[data-step="2"]')).toHaveClass(/is-on/);
+  await expect(page.locator("#lockBtn")).toHaveClass(/is-on/);
 });
 
 test("a black frame is never saved as a shot", async ({ page }) => {

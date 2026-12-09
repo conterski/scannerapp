@@ -19,10 +19,13 @@
   // its memory budget — a tap past this is ignored rather than shot black.
   const MAX_PENDING_SHOTS = 3;
 
+  // The camera controls a lock can hold, as the readout names them.
+  const LOCK_NAMES = { exposureMode: "exposure", whiteBalanceMode: "white balance" };
+
   const IDS = [
     "captureView", "captureVideo", "captureOutline", "captureFlash", "captureControls",
     "shotCount", "frameInfo", "captureHint", "shotStrip", "shutterBtn", "captureDoneBtn",
-    "torchBtn", "rotateBtn", "autoBtn", "macroBtn", "zoomBar",
+    "torchBtn", "rotateBtn", "autoBtn", "lockBtn", "macroBtn", "zoomBar",
     "captureError", "captureErrorText", "captureFallbackBtn", "captureCancelBtn",
     "galleryView", "galleryGrid", "galleryCount", "galleryEmpty", "galleryCloseBtn",
   ];
@@ -83,6 +86,14 @@
         if (!width || !height) return "";
         const kept = CaptureQuality.currentProfile().maxEdge;
         return `${width}×${height}${frameRate ? ` · ${Math.round(frameRate)} fps` : ""}${Math.max(width, height) > kept ? ` → ${kept}` : ""}`;
+      }
+
+      /** What the camera says it can hold fixed — "lock exposure + white
+       *  balance", or "no lock". Shown beside the frame so what a phone really
+       *  offers can be read off the screen rather than assumed. */
+      function describeLock(controls) {
+        if (!controls.length) return "no lock";
+        return `lock ${controls.map((control) => LOCK_NAMES[control]).join(" + ")}`;
       }
 
       /** Shots taken, counting the ones still being encoded: a tap is a
@@ -321,10 +332,12 @@
         els.captureControls.hidden = false;
         els.captureDoneBtn.disabled = false;
         els.torchBtn.hidden = true;
+        els.lockBtn.hidden = true;
         els.frameInfo.textContent = ""; // set once the camera says what it delivers
         renderHint(null);
         renderArming("searching");
         renderTorch();
+        renderLock();
         renderRotation();
         renderAuto();
         renderLens();
@@ -355,6 +368,7 @@
         wireGalleryControls();
         wireFallbackControls();
         binder.on(els.torchBtn, "click", toggleTorch);
+        binder.on(els.lockBtn, "click", toggleLock);
         binder.on(els.autoBtn, "click", toggleAuto);
         binder.on(els.rotateBtn, "click", () => { CaptureRotation.cycle(); renderRotation(); });
       }
@@ -389,6 +403,25 @@
         });
       }
 
+      /** Lit while the camera holds its exposure and white balance. Drawn from
+       *  the camera's own state, which a new lens resets: nothing here can
+       *  show a lock that is no longer on. */
+      function renderLock() {
+        const locked = camera.isLocked();
+        els.lockBtn.classList.toggle("is-on", locked);
+        els.lockBtn.setAttribute("aria-pressed", String(locked));
+        els.lockBtn.title = locked ? "Let the exposure and white balance adjust again" : "Hold the exposure and white balance";
+      }
+
+      /** Frame the page first, then lock: the camera holds what it has settled
+       *  on, so every shot after is exposed alike. A lens change starts over,
+       *  being a new camera that settles by itself. */
+      function toggleLock() {
+        camera.setLock(!camera.isLocked())
+          .catch((error) => console.warn("Couldn't hold the exposure:", error))
+          .then(renderLock); // after the answer, so a refusal never shows as locked
+      }
+
       /** Puts the open camera on `lens`. The light is a setting of the track,
        *  so a new camera is lit again if it was on. */
       async function moveToLens(lens) {
@@ -402,7 +435,10 @@
        *  lens changes: its light, the frame it delivers, the zoomed view. */
       function showCameraState() {
         els.torchBtn.hidden = !camera.supportsTorch();
-        els.frameInfo.textContent = describeFrame(camera.frameSettings());
+        els.lockBtn.hidden = !camera.supportsLock();
+        renderLock();
+        const frame = describeFrame(camera.frameSettings());
+        els.frameInfo.textContent = frame && `${frame} · ${describeLock(camera.lockableControls())}`;
         renderLens();
         renderZoomView();
       }
