@@ -243,7 +243,8 @@
    *                gave it when omitted: `page` — { tl, tr, br, bl } as fractions
    *                of the frame, or null — is where its page is, judged to bring
    *                it to the one white and black every lens shares (see
-   *                WhiteBalance); `sharpen` crisps it up too (see Sharpen)
+   *                WhiteBalance); `sharpen` — { amount, radius }, or null for
+   *                none — crisps it up too (see Sharpen)
    */
   async function grabSharpest(video, region, view, look) {
     // A degenerate box — an outline collapsed to a line — is no region at all.
@@ -272,7 +273,7 @@
     const levels = WhiteBalance.levelsFor(photo, page && ImageUtils.mapCorners(page,
       (corner) => ({ x: corner.x * frame.width, y: corner.y * frame.height })));
     if (levels) WhiteBalance.apply(photo, levels);
-    if (sharpen) Sharpen.apply(photo);
+    if (sharpen) Sharpen.apply(photo, sharpen);
     context.putImageData(photo, 0, 0);
   }
 

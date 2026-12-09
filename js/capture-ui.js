@@ -231,9 +231,9 @@
         const quarterTurns = CaptureRotation.quarterTurns();
         const view = camera.view(); // read here too: the zoom can change before the frames come
         // Every lens is brought to the same white and black, judged on the page
-        // the user saw; the ultra-wide, soft up close, is sharpened too. Read
-        // here, like the view: the lens can change before the frames come.
-        const look = { page: viewfinder && viewfinder.quad, sharpen: CaptureLens.currentLens() === CaptureLens.ULTRA_WIDE };
+        // the user saw, and sharpened as its own frames need. Read here, like
+        // the view: the lens can change before the frames come.
+        const look = { page: viewfinder && viewfinder.quad, sharpen: CaptureLens.sharpeningFor(CaptureLens.currentLens()) };
         const frame = camera.focusOn(region)
           .then(() => CameraStream.grabSharpest(els.captureVideo, region, view, look));
         encodeChain = encodeChain
