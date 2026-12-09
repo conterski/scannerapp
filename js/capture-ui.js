@@ -67,13 +67,17 @@
       // True from opening until the camera is up, and again while a lens is
       // being swapped: the shutter, AUTO and the zoom steps all wait.
       let isLensBusy = true;
+      // The one line over the viewfinder is shared: a notice holds it for its
+      // moment, and the guidance's latest word waits behind it.
       let noticeTimer = 0;
+      let isNoticeShowing = false;
+      let guidanceHint = null;
       const zoomChips = [...els.zoomBar.querySelectorAll(".zoom-chip[data-step]")]; // the steps; Macro sits among them but is no step
 
       // Here, beside the handlers they call, which are declared in this scope.
       const outline = CaptureOutline.create(els.captureOutline, els.captureVideo,
         { onUpdate: readFrame, onLost: frameReadingEnded, view: () => camera.view() });
-      const guidance = CaptureGuidance.createPresenter(renderHint);
+      const guidance = CaptureGuidance.createPresenter(showGuidance);
       const autoShutter = AutoShutter.create({ onFire: shoot, onChange: renderArming });
 
       // ----- rendering -----
@@ -188,11 +192,23 @@
         renderZoomView();
       }
 
+      /** The guidance's line. While a notice is up it is only remembered, and
+       *  drawn when the notice ends — a change of advice must not wipe a message
+       *  the user has had a moment to read. */
+      function showGuidance(hint) {
+        guidanceHint = hint;
+        if (!isNoticeShowing) renderHint(hint);
+      }
+
       /** A message over the viewfinder for a moment, in the hint's place. */
       function notice(text) {
+        isNoticeShowing = true;
         renderHint({ text });
         clearTimeout(noticeTimer);
-        noticeTimer = setTimeout(() => renderHint(null), NOTICE_MS);
+        noticeTimer = setTimeout(() => {
+          isNoticeShowing = false;
+          renderHint(guidanceHint);
+        }, NOTICE_MS);
       }
 
       function showError(message) {
@@ -348,6 +364,7 @@
         restFrameReading();
         clearTimeout(flashTimer);
         clearTimeout(noticeTimer);
+        isNoticeShowing = false;
         els.captureView.style.removeProperty("--capture-zoom");
         els.captureView.style.removeProperty("--capture-clip");
         isTorchOn = false;

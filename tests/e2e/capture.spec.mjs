@@ -378,6 +378,28 @@ test("a black frame is never saved as a shot", async ({ page }) => {
   await expect(page.locator("#shotCount")).toHaveText("1 photo");
 });
 
+test("a notice keeps the line for its moment: the guidance's advice waits behind it, then comes back", async ({ page }) => {
+  await openApp(page);
+  await openCamera(page, { scene: RUNS_OFF });
+  const hint = page.locator("#captureHint");
+  const advice = "Move back — the page runs off the edge";
+  await expect(hint).toHaveText(advice, { timeout: 30_000 });
+
+  await page.evaluate(() => { window.cameraLog.blank = true; });
+  await page.waitForTimeout(300);
+  await page.locator("#shutterBtn").click();
+  const notice = "That shot came out blank — try again";
+  await expect(hint).toHaveText(notice);
+
+  // The page is back in view, so the guidance wants its advice up again —
+  // after the time it takes to settle, which is well inside the notice's own.
+  await page.evaluate(() => { window.cameraLog.blank = false; });
+  await page.waitForTimeout(1500);
+  await expect(hint).toHaveText(notice);
+
+  await expect(hint).toHaveText(advice, { timeout: 10_000 });
+});
+
 test("zoomed in, the outline finds a page that fills the zoomed view, and lies where the view shows it", async ({ page }) => {
   await openApp(page);
   // A page covering 15% of the frame sits inside the middle quarter that 2× keeps, and fills most of it.
