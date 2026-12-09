@@ -65,6 +65,13 @@
   // session stops waiting and carries on with it.
   const RESIZE_TIMEOUT_MS = 2000;
 
+  // The automatic controls a lock can freeze, and the modes that do it: a
+  // "manual" mode keeps the values the camera has settled on, a "single-shot"
+  // one meters once and keeps that. "continuous" hands control back.
+  const LOCKABLE_CONTROLS = ["exposureMode", "whiteBalanceMode"];
+  const HOLDING_MODES = ["manual", "single-shot"];
+  const FOLLOWING_MODE = "continuous";
+
   const MESSAGES = {
     insecure: "The camera needs a secure (HTTPS) connection.",
     unsupported: "This browser can’t open the camera inside the page.",
@@ -288,6 +295,9 @@
     let lensDevices = { [CaptureLens.ULTRA_WIDE]: null, [CaptureLens.MAIN]: null };
     // How far the frame is cropped in, 1 for the whole of it.
     let zoom = 1;
+    // Whether the exposure and white balance are held. A setting of the
+    // track, so every new camera starts unlocked.
+    let isLookLocked = false;
 
     function videoTrack() {
       return stream ? stream.getVideoTracks()[0] || null : null;
@@ -310,6 +320,42 @@
      *  assumed, and the control is hidden when absent. */
     function supportsTorch() {
       return capabilities().torch === true;
+    }
+
+    /** The modes of `control` that hold what the camera has settled on, in
+     *  the order they are preferred; the first one the track lists, else null. */
+    function holdingModeOf(control) {
+      const modes = capabilities()[control] || [];
+      return HOLDING_MODES.find((mode) => modes.includes(mode)) || null;
+    }
+
+    /** Which of the automatic controls — exposure, white balance — this camera
+     *  says it can freeze: [] when it says nothing, as iOS Safari may. */
+    function lockableControls() {
+      return LOCKABLE_CONTROLS.filter((control) => holdingModeOf(control) !== null);
+    }
+
+    function supportsLock() {
+      return lockableControls().length > 0;
+    }
+
+    /** Whether the lock is holding on the running camera. */
+    function isLocked() {
+      return isLookLocked;
+    }
+
+    /** Freezes — or lets go of — the exposure and white balance, so every shot
+     *  is metered alike rather than by whatever is in view at the tap. Each
+     *  control is asked on its own, so one that refuses leaves the other
+     *  holding. Rejects when there is nothing to lock or any control refuses,
+     *  so the caller never shows a state that isn't real. */
+    function setLock(on) {
+      const track = videoTrack();
+      const controls = lockableControls();
+      if (!track || !controls.length) return Promise.reject(new Error("The camera has no exposure lock"));
+      return Promise.all(controls.map((control) =>
+        track.applyConstraints({ advanced: [{ [control]: on ? holdingModeOf(control) : FOLLOWING_MODE }] })))
+        .then(() => { isLookLocked = on; });
     }
 
     function currentSettings(track) {
@@ -421,6 +467,7 @@
         }
         if (stream) releaseTracks(stream);
         stream = s;
+        isLookLocked = false;
         video.srcObject = s;
         // iOS needs the inline attributes in the markup *and* an explicit
         // play() — autoplay alone is unreliable when the screen re-opens.
@@ -458,6 +505,7 @@
       if (!deviceId || (track && currentSettings(track).deviceId === deviceId)) return Promise.resolve();
       if (stream) releaseTracks(stream);
       stream = null;
+      isLookLocked = false;
       video.srcObject = null;
       return openStream(video, mediaConstraints(deviceId));
     }
@@ -493,11 +541,15 @@
         if (supportsTorch()) PromiseUtils.markRejectionHandled(setTorch(false));
         releaseTracks(stream);
         stream = null;
+        isLookLocked = false;
       }
       if (video) video.srcObject = null;
     }
 
-    return { start, stop, supportsTorch, setTorch, focusOn, frameSettings, lenses, selectLens, setZoom, view };
+    return {
+      start, stop, supportsTorch, setTorch, lockableControls, supportsLock, isLocked, setLock,
+      focusOn, frameSettings, lenses, selectLens, setZoom, view,
+    };
   }
 
   window.CameraStream = {
