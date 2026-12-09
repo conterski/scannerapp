@@ -232,11 +232,13 @@
    * @param region  { x, y, width, height } in video pixels to score, or null
    *                for the middle of what `view` shows
    * @param view    the part of the frame to keep, as fractions of it
-   * @param balance { liftBlack } to bring the kept frame's page to the one
-   *                neutral white (see WhiteBalance), judged over `region`; the
-   *                frame is left as the lens gave it when omitted
+   * @param look    { page, sharpen } the kept frame's finish, left as the lens
+   *                gave it when omitted: `page` — { tl, tr, br, bl } as fractions
+   *                of the frame, or null — is where its page is, judged to bring
+   *                it to the one white and black every lens shares (see
+   *                WhiteBalance); `sharpen` crisps it up too (see Sharpen)
    */
-  async function grabSharpest(video, region, view, balance) {
+  async function grabSharpest(video, region, view, look) {
     // A degenerate box — an outline collapsed to a line — is no region at all.
     const scored = region && region.width >= 1 && region.height >= 1 ? region : centralRegion(video, view);
     let best = null;
@@ -251,20 +253,20 @@
       best = frame;
       bestSharpness = sharpness;
     }
-    // Once, on the frame kept — not on every one scored.
-    if (best && balance) WhiteBalance.balanceCanvas(best, regionInFrame(video, view, best, region), balance);
+    if (best && look) finishFrame(best, look); // once, on the frame kept — not on every one scored
     return best;
   }
 
-  /** `region`, in the video's own pixels, as a box in `frame`, the grab of
-   *  `view`; null where there is no usable region, and the whole frame is
-   *  judged instead. */
-  function regionInFrame(video, view, frame, region) {
-    if (!region || region.width < 1 || region.height < 1) return null;
-    const shown = viewRect(video, view);
-    const scale = frame.width / shown.width;
-    return { x: (region.x - shown.x) * scale, y: (region.y - shown.y) * scale,
-             width: region.width * scale, height: region.height * scale };
+  /** Brings the page in `frame` to the white and black every lens shares, and
+   *  sharpens it if asked, in place. One read of the pixels and one write. */
+  function finishFrame(frame, { page, sharpen }) {
+    const context = frame.getContext("2d");
+    const photo = ImageUtils.imageDataOf(frame);
+    const levels = WhiteBalance.levelsFor(photo, page && ImageUtils.mapCorners(page,
+      (corner) => ({ x: corner.x * frame.width, y: corner.y * frame.height })));
+    if (levels) WhiteBalance.apply(photo, levels);
+    if (sharpen) Sharpen.apply(photo);
+    context.putImageData(photo, 0, 0);
   }
 
   /** Turns a grabbed frame into the JPEG that gets stored. The frame was
