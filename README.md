@@ -40,10 +40,9 @@ Turn photos of documents into clean scans, entirely in the browser — nothing i
   inside the outline the viewfinder drew: the paper's white (the brightest
   part that isn't burnt out) and the ink's black (its darkest part) are
   moved to the same two targets for every lens, so one page comes out one
-  way from any of them. Every shot is sharpened too, on brightness only,
-  since a browser's camera frame is video and softer than a still: the
-  ultra-wide (0.5× and MACRO), soft up close, a little harder than the main
-  lens. A page that isn't near-white —
+  way from any of them. The ultra-wide (0.5× and MACRO), soft up close, is
+  sharpened a little too, on brightness only; the main lens's shots (1×, 2×,
+  3×) are not. A page that isn't near-white —
   a yellow pad — is left alone, and so is the black of a page with no ink.
   Every lens goes through the same resolution and JPEG settings. The
   viewfinder still shows the lens's own colour; only the saved photo is

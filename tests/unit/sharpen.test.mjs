@@ -1,4 +1,4 @@
-// The sharpening every lens's shots get (Sharpen): an edge is steepened, as
+// The sharpening the ultra-wide's shots get (Sharpen): an edge is steepened, as
 // hard as it is told to, and flat areas, noise and hue are left as they were.
 import { test } from "node:test";
 import assert from "node:assert/strict";
