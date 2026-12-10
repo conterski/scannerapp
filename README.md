@@ -108,9 +108,9 @@ Turn photos of documents into clean scans, entirely in the browser — nothing i
 - Export:
   - **Download PDF** — all pages in order, one PDF
   - **Save to Photos** — on iPhone this opens the share sheet with the images in page order; tap **Save Images** to put them in the Photos app
-  - **A message after the scans** — four fields above the pages: **Name**,
-    **From** and **To** (each opens the phone's calendar, both starting on
-    today) and **Amount (Rp)**. They make a payment request —
+  - **A message after the scans** — four fields above the pages, two to a
+    row: **Name** and **Amount (Rp)**, then **From** and **To** (each opens
+    the phone's calendar, both starting on today). They make a payment request —
     "Siang *name*, mohon bantuannya untuk pembayaran nota tanggal *from* -
     *to* dengan jumlah *Rp amount*" — and a field left empty leaves its words
     out. **Image** or **PDF** then takes two taps: the first shares the

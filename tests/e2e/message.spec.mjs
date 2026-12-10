@@ -28,6 +28,24 @@ test("four fields stand where the text box was: a name, two calendar dates, an a
   await expect(page.locator("#noteAmount")).toHaveValue("");
 });
 
+test("the form is compact: name beside amount, the two dates beneath, all inside the screen", async ({ page }) => {
+  const boxOf = (selector) => page.locator(selector).boundingBox();
+  const [name, amount, from, to] = await Promise.all(
+    ["#noteName", "#noteAmount", "#noteFrom", "#noteTo"].map(boxOf),
+  );
+  const sameRow = (left, right) => Math.abs(left.y - right.y) < 4 && left.x < right.x;
+  expect(sameRow(name, amount)).toBe(true);
+  expect(sameRow(from, to)).toBe(true);
+  expect(from.y).toBeGreaterThan(name.y);
+
+  const viewportWidth = page.viewportSize().width;
+  for (const field of [name, amount, from, to]) {
+    expect(field.x + field.width).toBeLessThanOrEqual(viewportWidth);
+  }
+  expect((await boxOf("#shareNote")).height).toBeLessThan(110);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
 test("what is typed is kept with the tab across a reload", async ({ page }) => {
   await page.locator("#noteName").fill("Budi");
   await page.locator("#noteFrom").fill("2026-12-01");

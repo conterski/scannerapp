@@ -42,11 +42,17 @@
        (see share-note.js and payment-note.js). Static DOM: re-rendering the
        grid never touches what is typed or its focus. -->
   <section id="shareNote" class="share-note" hidden>
-    <label class="note-field">
-      <span class="note-label">Name</span>
-      <input id="noteName" class="note-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="Who the message is for">
-    </label>
-    <div class="note-dates">
+    <div class="note-row">
+      <label class="note-field">
+        <span class="note-label">Name</span>
+        <input id="noteName" class="note-input" type="text" autocomplete="off" enterkeyhint="done">
+      </label>
+      <label class="note-field">
+        <span class="note-label">Amount</span>
+        <input id="noteAmount" class="note-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="Rp">
+      </label>
+    </div>
+    <div class="note-row">
       <label class="note-field">
         <span class="note-label">From</span>
         <input id="noteFrom" class="note-input" type="date">
@@ -56,10 +62,6 @@
         <input id="noteTo" class="note-input" type="date">
       </label>
     </div>
-    <label class="note-field">
-      <span class="note-label">Amount (Rp)</span>
-      <input id="noteAmount" class="note-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="e.g. 1.500.000">
-    </label>
     <p id="noteProgress" class="note-progress" hidden>Scans sent &mdash; tap Image or PDF again to send the message.</p>
   </section>
 
