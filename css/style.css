@@ -195,8 +195,13 @@ html, body {
 
 /* ---------- Message box: shared ahead of the scans ---------- */
 .share-note { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.note-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.note-label { font-size: 12px; color: var(--text-dim); }
+/* The two dates share a row; min-width 0 lets each shrink to its half. */
+.note-dates { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .note-input {
   width: 100%;
+  min-height: 44px;           /* iOS draws a date input that is empty shorter than a text one */
   font: inherit;
   font-size: 16px;            /* under 16px iOS zooms the page on focus */
   line-height: 1.35;
@@ -205,8 +210,7 @@ html, body {
   background: var(--surface);
   border: 1px solid var(--surface-2);
   border-radius: var(--radius);
-  resize: none;
-  overflow: hidden;           /* the box grows to its text instead (share-note.js) */
+  box-sizing: border-box;
 }
 .note-input:focus { outline: none; border-color: var(--accent); }
 .note-input::placeholder { color: var(--text-dim); }
