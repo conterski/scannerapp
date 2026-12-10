@@ -230,6 +230,7 @@ html, body {
   color-scheme: dark;         /* the calendar icon and the phone's picker follow the app's dark look */
 }
 .note-input::placeholder { color: var(--text-dim); }
+.note-check { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 .note-progress { font-size: 12px; color: var(--accent); }
 
 /* ---------- Page grid ---------- */

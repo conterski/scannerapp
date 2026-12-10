@@ -110,7 +110,8 @@ Turn photos of documents into clean scans, entirely in the browser — nothing i
   - **Save to Photos** — on iPhone this opens the share sheet with the images in page order; tap **Save Images** to put them in the Photos app
   - **A message after the scans** — four fields above the pages, two to a
     row: **Name** and **Amount (Rp)**, then **From** and **To** (each opens
-    the phone's calendar, both starting on today). They make a payment request —
+    the phone's calendar, both starting on today). The amount gets its dots
+    as you type (1000000 shows 1.000.000). They make a payment request —
     "Siang *name*, mohon bantuannya untuk pembayaran nota tanggal *from* -
     *to* dengan jumlah *Rp amount*" — and a field left empty leaves its words
     out. **Image** or **PDF** then takes two taps: the first shares the
@@ -118,7 +119,9 @@ Turn photos of documents into clean scans, entirely in the browser — nothing i
     the message, so it lands under them. One share per tap is the platform's
     rule: a share sheet needs its own gesture, and text sent together with
     files is dropped or captioned by the receiving app. Each tab keeps its
-    own fields; an emptied tab starts fresh. The **Message after the scans**
+    own fields; an emptied tab starts fresh. Tick the small box at the right
+    of **Name** to send the name as a message of its own: the scans, then
+    the name alone, then the request without it — three taps. The **Message after the scans**
     setting hides the fields and makes the export a single tap again.
 
 **Tech**

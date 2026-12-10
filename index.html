@@ -46,10 +46,12 @@
       <label class="note-field">
         <span class="note-label">Name</span>
         <input id="noteName" class="note-input" type="text" autocomplete="off" enterkeyhint="done">
+        <input id="noteNameAlone" class="note-check" type="checkbox"
+               title="Send the name as a message of its own" aria-label="Send the name as a message of its own">
       </label>
       <label class="note-field">
         <span class="note-label">Amount</span>
-        <input id="noteAmount" class="note-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="Rp">
+        <input id="noteAmount" class="note-input" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="Rp">
       </label>
     </div>
     <div class="note-row">
@@ -62,7 +64,7 @@
         <input id="noteTo" class="note-input" type="date">
       </label>
     </div>
-    <p id="noteProgress" class="note-progress" hidden>Scans sent &mdash; tap Image or PDF again to send the message.</p>
+    <p id="noteProgress" class="note-progress" hidden>
   </section>
 
   <div id="pageGrid" class="page-grid"></div>

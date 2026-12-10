@@ -831,7 +831,8 @@
       `cancelled.\n\nRemove ${count === 1 ? "it" : "them"} from the list and try again.`;
   }
 
-  /** Shares the scans first, the message box on the next tap. One share per
+  /** Shares the scans first, then each message on its own tap — the name
+   *  alone, if it was asked for, and the request. One share per
    *  tap is the platform's rule, not a choice — a share sheet needs its own
    *  user gesture, and text sent along with files is dropped or captioned by
    *  the receiving app rather than sent as a message of its own.
@@ -876,8 +877,12 @@
   async function shareMessage(text) {
     const { method } = await Exporter.shareText(text);
     if (method === "cancelled") return;
-    if (method === "unavailable") AppChrome.showTemporaryStatus("Couldn't share the message.");
-    ShareNote.resetProgress();
+    if (method === "unavailable") {
+      AppChrome.showTemporaryStatus("Couldn't share the message.");
+      ShareNote.resetProgress();
+      return;
+    }
+    ShareNote.markMessageSent();
   }
 
   // ---------------------------------------------------------------
