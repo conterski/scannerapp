@@ -108,15 +108,18 @@ Turn photos of documents into clean scans, entirely in the browser — nothing i
 - Export:
   - **Download PDF** — all pages in order, one PDF
   - **Save to Photos** — on iPhone this opens the share sheet with the images in page order; tap **Save Images** to put them in the Photos app
-  - **A message after the scans** — a text box above the pages, starting
-    as a payment request dated today. While it has text, **Image** or
-    **PDF** takes two taps: the first shares the scans — pick the WhatsApp
-    chat, send, come back — and the second sends the message, so it lands
-    under them. One share per tap is the platform's rule: a share sheet
-    needs its own gesture, and text sent together with files is dropped or
-    captioned by the receiving app. Each tab keeps its own text; an emptied
-    tab starts fresh. The **Message after the scans** setting hides the box
-    and makes the export a single tap again.
+  - **A message after the scans** — four fields above the pages: **Name**,
+    **From** and **To** (each opens the phone's calendar, both starting on
+    today) and **Amount (Rp)**. They make a payment request —
+    "Siang *name*, mohon bantuannya untuk pembayaran nota tanggal *from* -
+    *to* dengan jumlah *Rp amount*" — and a field left empty leaves its words
+    out. **Image** or **PDF** then takes two taps: the first shares the
+    scans — pick the WhatsApp chat, send, come back — and the second sends
+    the message, so it lands under them. One share per tap is the platform's
+    rule: a share sheet needs its own gesture, and text sent together with
+    files is dropped or captioned by the receiving app. Each tab keeps its
+    own fields; an emptied tab starts fresh. The **Message after the scans**
+    setting hides the fields and makes the export a single tap again.
 
 **Tech**
 

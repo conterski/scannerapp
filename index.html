@@ -38,11 +38,28 @@
     <p class="hint">Add photos or use the camera to get started. Each page is auto-cropped, and colours are left untouched.</p>
   </div>
 
-  <!-- The message the export buttons share after the scans (see
-       share-note.js). Static DOM: re-rendering the grid never touches the
-       text or its focus. -->
+  <!-- The fields of the message the export buttons share after the scans
+       (see share-note.js and payment-note.js). Static DOM: re-rendering the
+       grid never touches what is typed or its focus. -->
   <section id="shareNote" class="share-note" hidden>
-    <textarea id="noteInput" class="note-input" rows="2" placeholder="Message &mdash; sent after the scans"></textarea>
+    <label class="note-field">
+      <span class="note-label">Name</span>
+      <input id="noteName" class="note-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="Who the message is for">
+    </label>
+    <div class="note-dates">
+      <label class="note-field">
+        <span class="note-label">From</span>
+        <input id="noteFrom" class="note-input" type="date">
+      </label>
+      <label class="note-field">
+        <span class="note-label">To</span>
+        <input id="noteTo" class="note-input" type="date">
+      </label>
+    </div>
+    <label class="note-field">
+      <span class="note-label">Amount (Rp)</span>
+      <input id="noteAmount" class="note-input" type="text" autocomplete="off" enterkeyhint="done" placeholder="e.g. 1.500.000">
+    </label>
     <p id="noteProgress" class="note-progress" hidden>Scans sent &mdash; tap Image or PDF again to send the message.</p>
   </section>
 
@@ -243,6 +260,7 @@
 <script src="js/auto-shutter.js?v=5245349e8f"></script>
 <script src="js/capture-ui.js?v=5245349e8f"></script>
 <script src="js/editor.js?v=5245349e8f"></script>
+<script src="js/payment-note.js?v=5245349e8f"></script>
 <script src="js/share-note.js?v=5245349e8f"></script>
 <script src="js/page-list-view.js?v=5245349e8f"></script>
 <script src="js/export.js?v=5245349e8f"></script>
