@@ -158,8 +158,14 @@
       <input type="checkbox" id="pageNumberCheck">
       <span class="compact-text">
         <span class="compact-title">Page numbers</span>
-        <span class="compact-sub">A small number at the bottom right of each exported scan</span>
+        <span class="compact-sub">A small number at the bottom right of each page &mdash; in the preview and on export</span>
       </span>
+    </label>
+
+    <label class="size-setting">
+      <span class="compact-title">Number size</span>
+      <input type="range" id="pageNumberSize" min="1" max="5" step="1" aria-describedby="pageNumberSizeValue">
+      <output id="pageNumberSizeValue" class="size-value" for="pageNumberSize"></output>
     </label>
 
     <label class="compact-toggle">

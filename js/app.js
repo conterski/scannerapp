@@ -92,6 +92,7 @@
     $("highDetailCheck").checked = CaptureQuality.isEnabled();
     $("compactCheck").checked = ScanQuality.isEnabled();
     $("pageNumberCheck").checked = PageNumber.isEnabled();
+    paintPageNumberSize();
     PageListView.init({
       onEditPage: editPage,
       onDeletePage: deletePage,
@@ -190,11 +191,26 @@
       await setCompactEnabled(event.target.checked);
       event.target.checked = ScanQuality.isEnabled(); // reverts if cancelled
     });
-    // Numbering happens as a document is exported, so this one changes
-    // nothing that is already on screen either.
+    // The numbers are stamped as a document is exported, but the cards show
+    // them as they will be, so the setting is applied to the cards at once.
     $("pageNumberCheck").addEventListener("change", (event) => {
       PageNumber.setEnabled(event.target.checked);
+      paintPageNumberSize();
     });
+    $("pageNumberSize").addEventListener("input", (event) => {
+      PageNumber.setSizeStep(Number(event.target.value));
+      paintPageNumberSize();
+    });
+  }
+
+  /** The cards' preview, and the size control that goes with it: the slider
+   *  says what size the number is and is only live while numbers are on. */
+  function paintPageNumberSize() {
+    const step = PageNumber.sizeStep();
+    $("pageNumberSize").value = String(step);
+    $("pageNumberSize").disabled = !PageNumber.isEnabled();
+    $("pageNumberSizeValue").textContent = `${PageNumber.sizeMultiplierAt(step)}\u00d7`;
+    PageNumber.applyPreview();
   }
 
   function wireExportControls() {
