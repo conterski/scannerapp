@@ -65,6 +65,7 @@
     cacheElements();
     wireHandles();
     wireControls();
+    addPageNumberPreview();
     // On the next frame, once the controls have reflowed to the new width.
     window.addEventListener("resize", () => requestAnimationFrame(() => { if (session) layoutStage(); }));
   }
@@ -75,7 +76,9 @@
    * @param settings      { corners, viewfinderCorners, quarterTurns } — the
    *                      viewfinder's crop, when the page has one, is what
    *                      Auto returns to
-   * @param navigation    { hasPrev, hasNext } — enables the ◀/▶ page buttons
+   * @param navigation    { hasPrev, hasNext, pageNumber } — enables the ◀/▶
+   *                      page buttons; the number is the one the cropped
+   *                      result is shown with
    * @returns Promise<null | {corners, quarterTurns, nav}> — null on cancel;
    *          nav is -1/+1 when a page arrow closed the editor, else 0
    */
@@ -94,6 +97,8 @@
       };
       $("editPrevBtn").disabled = !pageNavigation.hasPrev;
       $("editNextBtn").disabled = !pageNavigation.hasNext;
+      elements.pageNumber.textContent = String(pageNavigation.pageNumber);
+      elements.pageNumber.classList.toggle("page-stamp--last", !pageNavigation.hasNext);
 
       $("listView").hidden = true;
       elements.view.hidden = false;
@@ -142,6 +147,15 @@
   // ---------------------------------------------------------------
   // Wiring
   // ---------------------------------------------------------------
+
+  /** The page number over the cropped result, as it will be stamped on the
+   *  export — hidden with the result itself while the whole photo is edited. */
+  function addPageNumberPreview() {
+    elements.pageNumber = PageNumber.createPreviewStamp("", { isLast: false });
+    elements.pageNumber.classList.add("cropped-only");
+    elements.stage.appendChild(elements.pageNumber);
+    PageNumber.watchPreview(elements.stage, elements.result);
+  }
 
   function cacheElements() {
     elements.view = $("editorView");

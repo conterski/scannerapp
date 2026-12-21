@@ -73,7 +73,7 @@
     grid.innerHTML = "";
     pages.forEach((page, index) => {
       grid.appendChild(isSelectModeActive
-        ? createSelectableCard(page, index)
+        ? createSelectableCard(page, index, pages.length)
         : createEditableCard(page, index, pages.length));
     });
     // After the grid, not inside updateListChrome: the document has to be its
@@ -157,48 +157,17 @@
     return card;
   }
 
-  function createThumbnail(page, index) {
+  function createThumbnail(page, index, pageCount) {
     const thumbnailWrap = document.createElement("div");
     thumbnailWrap.className = "page-thumb-wrap";
     if (page.renderFailed) {
       thumbnailWrap.appendChild(createFailureNotice());
     } else {
       const image = createThumbnailImage(page, index);
-      thumbnailWrap.append(image, createPageStamp(index));
-      stampLayout.observe(thumbnailWrap);
-      stampLayout.observe(image);
+      thumbnailWrap.append(image, PageNumber.createPreviewStamp(String(index + 1), { isLast: index === pageCount - 1 }));
+      PageNumber.watchPreview(thumbnailWrap, image);
     }
     return thumbnailWrap;
-  }
-
-  /** The number as it will be stamped on the exported scan (see PageNumber),
-   *  shown only while the setting is on — the style sheet decides that, and
-   *  sizes it from the thumbnail's measurements set by placeStamp. */
-  function createPageStamp(index) {
-    const stamp = document.createElement("span");
-    stamp.className = "page-stamp";
-    stamp.textContent = String(index + 1);
-    return stamp;
-  }
-
-  /** The page sits letterboxed in its thumbnail frame, and the stamp belongs
-   *  at the page's own corner: hand the style sheet the page's longest side
-   *  and the gaps around it. Re-run by the observer whenever either the frame
-   *  or the picture changes size — a render landing, the grid reflowing, the
-   *  phone turning. */
-  const stampLayout = new ResizeObserver((entries) => {
-    for (const { target } of entries) {
-      placeStamp(target.classList.contains("page-thumb-wrap") ? target : target.parentElement);
-    }
-  });
-
-  function placeStamp(thumbnailWrap) {
-    const image = thumbnailWrap.querySelector("img");
-    if (!image) return;
-    const { offsetWidth: width, offsetHeight: height } = image;
-    thumbnailWrap.style.setProperty("--stamp-longest", `${Math.max(width, height)}px`);
-    thumbnailWrap.style.setProperty("--stamp-inset-x", `${(thumbnailWrap.clientWidth - width) / 2}px`);
-    thumbnailWrap.style.setProperty("--stamp-inset-y", `${(thumbnailWrap.clientHeight - height) / 2}px`);
   }
 
   /** Added even before the render lands, so refreshThumbnail can find it by
@@ -226,9 +195,9 @@
     return number;
   }
 
-  function createSelectableCard(page, index) {
+  function createSelectableCard(page, index, pageCount) {
     const card = createCardShell(page, index);
-    const thumbnailWrap = createThumbnail(page, index);
+    const thumbnailWrap = createThumbnail(page, index, pageCount);
     thumbnailWrap.addEventListener("click", () => toggleSelected(page, card));
     card.classList.toggle("selected", selectedPageIds.has(page.id));
 
@@ -242,7 +211,7 @@
 
   function createEditableCard(page, index, pageCount) {
     const card = createCardShell(page, index);
-    const thumbnailWrap = createThumbnail(page, index);
+    const thumbnailWrap = createThumbnail(page, index, pageCount);
     thumbnailWrap.addEventListener("click", () => handlers.onEditPage(index));
 
     const grip = document.createElement("div");
