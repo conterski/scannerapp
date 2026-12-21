@@ -136,6 +136,7 @@ html, body {
   accent-color: var(--accent);
   cursor: pointer;
 }
+.compact-toggle:has(input:disabled) { opacity: 0.4; cursor: default; }
 .compact-text { display: flex; flex-direction: column; gap: 2px; }
 .compact-title { font-size: 15px; font-weight: 600; }
 .compact-sub { font-size: 12px; color: var(--text-dim); }
@@ -336,6 +337,7 @@ html, body {
   pointer-events: none;     /* never in the way of the thumbnail's tap */
 }
 body[data-page-numbers="on"] .page-stamp { display: block; }
+body[data-number-last="off"] .page-stamp--last { display: none; }
 
 /* On the card rather than inside .page-thumb-wrap, so tapping it cannot
    bubble into the "open the editor" handler the thumbnail carries. */

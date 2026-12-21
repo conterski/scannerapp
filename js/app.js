@@ -197,18 +197,25 @@
       PageNumber.setEnabled(event.target.checked);
       paintPageNumberSize();
     });
+    $("numberLastCheck").addEventListener("change", (event) => {
+      PageNumber.setLastPageNumbered(event.target.checked);
+      paintPageNumberSize();
+    });
     $("pageNumberSize").addEventListener("input", (event) => {
       PageNumber.setSizeStep(Number(event.target.value));
       paintPageNumberSize();
     });
   }
 
-  /** The cards' preview, and the size control that goes with it: the slider
-   *  says what size the number is and is only live while numbers are on. */
+  /** The cards' preview, and the controls that go with it: the slider says
+   *  what size the number is, the box whether the last page has one, and both
+   *  are only live while numbers are on. */
   function paintPageNumberSize() {
     const step = PageNumber.sizeStep();
     $("pageNumberSize").value = String(step);
     $("pageNumberSize").disabled = !PageNumber.isEnabled();
+    $("numberLastCheck").checked = PageNumber.isLastPageNumbered();
+    $("numberLastCheck").disabled = !PageNumber.isEnabled();
     $("pageNumberSizeValue").textContent = `${PageNumber.sizeMultiplierAt(step)}\u00d7`;
     PageNumber.applyPreview();
   }
@@ -556,7 +563,7 @@
     const source = await sourceForEditing(page);
     if (!source) return null;
     const result = await Editor.open(source, page,
-      { hasPrev: index > 0, hasNext: index < pages.length - 1 });
+      { hasPrev: index > 0, hasNext: index < pages.length - 1, pageNumber: index + 1 });
     if (!result) return null;
     applyEditorResult(page, result, source);
     return result.nav ? index + result.nav : null;

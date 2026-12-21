@@ -1,13 +1,19 @@
-// The page number's size (PageNumber): a step of five, twice the old size by
-// default, one share of the page's longest side for the stamp and the cards'
-// preview alike, and a stored step that is not one of the five is ignored.
+// The page number (PageNumber): its size, a step of five, twice the old size by
+// default; one share of the page's longest side for the stamp and the preview
+// alike; a stored step that is not one of the five is ignored; and the last
+// page left without a number unless the setting says otherwise.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { loadScripts } from "../helpers/load-script.mjs";
 
-function loadPageNumber(stored = null) {
-  const localStorage = { getItem: () => stored, setItem() {} };
-  const { PageNumber } = loadScripts(["js/persisted-flag.js", "js/page-number.js"], { localStorage });
+const SIZE_KEY = "scannerapp:pageNumberSize";
+const LAST_PAGE_KEY = "scannerapp:numberLastPage";
+
+/** @param stored what the browser kept, by storage key */
+function loadPageNumber(stored = {}) {
+  const localStorage = { getItem: (key) => stored[key] ?? null, setItem() {} };
+  const ResizeObserver = class { observe() {} }; // the preview's, never used here
+  const { PageNumber } = loadScripts(["js/persisted-flag.js", "js/page-number.js"], { localStorage, ResizeObserver });
   PageNumber.loadPersistedSetting();
   return PageNumber;
 }
@@ -31,9 +37,9 @@ test("five sizes, from the old size up to four times it", () => {
 
 test("the stamp is its share of the longest side, and its margin stays the same size", () => {
   const pageNumber = loadPageNumber();
-  assert.deepEqual({ ...pageNumber.markMetrics(2850, 3) }, { size: 125, margin: 63 });
-  assert.deepEqual({ ...pageNumber.markMetrics(2850, 5) }, { size: 251, margin: 63 });
-  assert.deepEqual({ ...pageNumber.markMetrics(2850, 1) }, { size: 63, margin: 63 });
+  assert.deepEqual({ ...pageNumber.markMetrics(2850, 3) }, { size: 125, margin: 128 });
+  assert.deepEqual({ ...pageNumber.markMetrics(2850, 5) }, { size: 251, margin: 128 });
+  assert.deepEqual({ ...pageNumber.markMetrics(2850, 1) }, { size: 63, margin: 128 });
 });
 
 test("a floor keeps the stamp legible on a tiny scan, and applies only when asked for", () => {
@@ -43,11 +49,12 @@ test("a floor keeps the stamp legible on a tiny scan, and applies only when aske
 });
 
 test("a stored step is kept, and one that is not a step is the default", () => {
-  assert.equal(loadPageNumber("5").sizeStep(), 5);
-  assert.equal(loadPageNumber("1").sizeStep(), 1);
-  assert.equal(loadPageNumber("0").sizeStep(), 3);
-  assert.equal(loadPageNumber("6").sizeStep(), 3);
-  assert.equal(loadPageNumber("big").sizeStep(), 3);
+  const stepStored = (text) => loadPageNumber({ [SIZE_KEY]: text }).sizeStep();
+  assert.equal(stepStored("5"), 5);
+  assert.equal(stepStored("1"), 1);
+  assert.equal(stepStored("0"), 3);
+  assert.equal(stepStored("6"), 3);
+  assert.equal(stepStored("big"), 3);
 });
 
 test("a step set out of range is stored as the default", () => {
@@ -56,4 +63,10 @@ test("a step set out of range is stored as the default", () => {
   assert.equal(pageNumber.sizeStep(), 3);
   pageNumber.setSizeStep(4);
   assert.equal(pageNumber.sizeStep(), 4);
+});
+
+test("the last page goes without a number until the setting is turned on", () => {
+  assert.equal(loadPageNumber().isLastPageNumbered(), false);
+  assert.equal(loadPageNumber({ [LAST_PAGE_KEY]: "1" }).isLastPageNumbered(), true);
+  assert.equal(loadPageNumber({ [LAST_PAGE_KEY]: "0" }).isLastPageNumbered(), false);
 });

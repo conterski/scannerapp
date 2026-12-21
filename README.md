@@ -82,10 +82,11 @@ Turn photos of documents into clean scans, entirely in the browser — nothing i
 - **Page numbers** (off by default) — a small translucent number in the bottom
   right of each exported scan. It is added as the document is exported, not
   baked into the saved scan, so reordering or deleting a page always renumbers
-  the rest and nothing is re-rendered. The page cards show it too, at the same
-  place and in proportion, so it can be seen before exporting. **Number size**
-  in Settings is a five-step slider, 1× to 4× the original size; the default
-  is 2×.
+  the rest and nothing is re-rendered. The page cards and the crop view show it
+  too, at the same place and in proportion, so it can be seen before
+  exporting. **Number size** in Settings is a five-step slider, 1× to 4× the
+  original size; the default is 2×. The last page is left without a number,
+  so a one-page document has none; **Number the last page** turns it on.
 - **Tabs** — small numbered tabs above the pages, each its own set of scans
   with its own export; **+** opens the next. Keep batches of receipts apart
   without exporting and clearing in between. An emptied tab disappears when

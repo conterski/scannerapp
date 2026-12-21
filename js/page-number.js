@@ -21,7 +21,9 @@
   // Shares of the scan's longest side, so the mark reads the same on a compact
   // scan as on a full-resolution one.
   const BASE_SIZE_SHARE = 0.022;
-  const MARGIN_SHARE = 0.022;
+  // The distance from the corner: the number sits well in from the edge, about
+  // 10px on a page card.
+  const MARGIN_SHARE = 0.045;
 
   // What each step of the size setting multiplies the base by; the default is
   // twice the size the number had before it could be changed.
@@ -34,6 +36,13 @@
   const flag = PersistedFlag.create({
     storageKey: "scannerapp:pageNumbers",
     label: "page-numbers",
+    defaultEnabled: false,
+  });
+
+  // Off: the last page of a document is left without a number.
+  const lastPageFlag = PersistedFlag.create({
+    storageKey: "scannerapp:numberLastPage",
+    label: "number-last-page",
     defaultEnabled: false,
   });
 
@@ -73,24 +82,72 @@
     };
   }
 
-  /** Tells the page cards what the setting is: the shares go to the style
-   *  sheet, which sizes each card's number from its own thumbnail, so nothing
-   *  on screen is re-rendered when the setting changes. */
+  function loadPersistedSetting() {
+    flag.load();
+    lastPageFlag.load();
+    sizeSetting.load();
+  }
+
+  // ---------------------------------------------------------------
+  // Preview — the number as it will be stamped, on a page card or in the
+  // crop view, drawn by the style sheet from the settings below
+  // ---------------------------------------------------------------
+
+  /** Tells the style sheet what the settings are: the shares, which it turns
+   *  into a size from each picture's own, and whether numbers and the last
+   *  page's are on — so nothing on screen is re-rendered when they change. */
   function applyPreview() {
     const root = document.documentElement;
     root.style.setProperty("--stamp-share", String(sizeShareAt(sizeStep())));
     root.style.setProperty("--stamp-margin-share", String(MARGIN_SHARE));
     document.body.dataset.pageNumbers = flag.isEnabled() ? "on" : "off";
+    document.body.dataset.numberLast = lastPageFlag.isEnabled() ? "on" : "off";
   }
 
-  function loadPersistedSetting() {
-    flag.load();
-    sizeSetting.load();
+  /** The number to lay over a page's picture. Whether it shows is the style
+   *  sheet's: while numbers are on, and, for the last page, while that is. */
+  function createPreviewStamp(label, { isLast }) {
+    const stamp = document.createElement("span");
+    stamp.className = isLast ? "page-stamp page-stamp--last" : "page-stamp";
+    stamp.textContent = label;
+    return stamp;
   }
+
+  // The frame and the picture each observed one are looked up by the other's
+  // element, so a change to either re-places the same stamp.
+  const previewFrames = new WeakMap();
+  const previewLayout = new ResizeObserver((entries) => {
+    for (const { target } of entries) placePreview(previewFrames.get(target));
+  });
+
+  /** Keeps the stamp in the picture's own bottom-right corner, though the
+   *  picture sits letterboxed in its frame: hands the style sheet the
+   *  picture's longest side and the gaps around it. Re-run whenever the frame
+   *  or the picture changes size — a render landing, the grid reflowing, the
+   *  phone turning. @param frame the positioned element holding both */
+  function watchPreview(frame, picture) {
+    const pair = { frame, picture };
+    previewFrames.set(frame, pair);
+    previewFrames.set(picture, pair);
+    previewLayout.observe(frame);
+    previewLayout.observe(picture);
+  }
+
+  function placePreview({ frame, picture }) {
+    const { offsetWidth: width, offsetHeight: height } = picture;
+    frame.style.setProperty("--stamp-longest", `${Math.max(width, height)}px`);
+    frame.style.setProperty("--stamp-inset-x", `${(frame.clientWidth - width) / 2}px`);
+    frame.style.setProperty("--stamp-inset-y", `${(frame.clientHeight - height) / 2}px`);
+  }
+
+  // ---------------------------------------------------------------
+  // Export
+  // ---------------------------------------------------------------
 
   /**
    * The same scans with their page number drawn on, in the order given — the
-   * order is the numbering. One at a time on purpose: each page is decoded to
+   * order is the numbering. The last page is passed through as it is unless
+   * the last page is to be numbered. One at a time on purpose: each page is decoded to
    * a full-resolution canvas, and holding a document's worth of those at once
    * is what exhausts iOS Safari.
    *
@@ -100,9 +157,11 @@
    */
   async function stampAll(scanBlobs, onProgress) {
     const quality = ScanQuality.currentProfile().quality;
+    const lastIndex = scanBlobs.length - 1;
     const stamped = [];
-    for (const blob of scanBlobs) {
-      stamped.push(await stampOne(blob, stamped.length + 1, quality));
+    for (const [index, blob] of scanBlobs.entries()) {
+      const isUnnumbered = index === lastIndex && !lastPageFlag.isEnabled();
+      stamped.push(isUnnumbered ? blob : await stampOne(blob, index + 1, quality));
       if (onProgress) onProgress(stamped.length, scanBlobs.length);
     }
     return stamped;
@@ -134,12 +193,16 @@
     loadPersistedSetting,
     isEnabled: flag.isEnabled,
     setEnabled: flag.setEnabled,
+    isLastPageNumbered: lastPageFlag.isEnabled,
+    setLastPageNumbered: lastPageFlag.setEnabled,
     sizeStep,
     setSizeStep,
     sizeMultiplierAt,
     sizeShareAt,
     markMetrics,
     applyPreview,
+    createPreviewStamp,
+    watchPreview,
     stampAll,
   };
 })();
