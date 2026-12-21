@@ -160,10 +160,45 @@
   function createThumbnail(page, index) {
     const thumbnailWrap = document.createElement("div");
     thumbnailWrap.className = "page-thumb-wrap";
-    thumbnailWrap.appendChild(page.renderFailed
-      ? createFailureNotice()
-      : createThumbnailImage(page, index));
+    if (page.renderFailed) {
+      thumbnailWrap.appendChild(createFailureNotice());
+    } else {
+      const image = createThumbnailImage(page, index);
+      thumbnailWrap.append(image, createPageStamp(index));
+      stampLayout.observe(thumbnailWrap);
+      stampLayout.observe(image);
+    }
     return thumbnailWrap;
+  }
+
+  /** The number as it will be stamped on the exported scan (see PageNumber),
+   *  shown only while the setting is on — the style sheet decides that, and
+   *  sizes it from the thumbnail's measurements set by placeStamp. */
+  function createPageStamp(index) {
+    const stamp = document.createElement("span");
+    stamp.className = "page-stamp";
+    stamp.textContent = String(index + 1);
+    return stamp;
+  }
+
+  /** The page sits letterboxed in its thumbnail frame, and the stamp belongs
+   *  at the page's own corner: hand the style sheet the page's longest side
+   *  and the gaps around it. Re-run by the observer whenever either the frame
+   *  or the picture changes size — a render landing, the grid reflowing, the
+   *  phone turning. */
+  const stampLayout = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      placeStamp(target.classList.contains("page-thumb-wrap") ? target : target.parentElement);
+    }
+  });
+
+  function placeStamp(thumbnailWrap) {
+    const image = thumbnailWrap.querySelector("img");
+    if (!image) return;
+    const { offsetWidth: width, offsetHeight: height } = image;
+    thumbnailWrap.style.setProperty("--stamp-longest", `${Math.max(width, height)}px`);
+    thumbnailWrap.style.setProperty("--stamp-inset-x", `${(thumbnailWrap.clientWidth - width) / 2}px`);
+    thumbnailWrap.style.setProperty("--stamp-inset-y", `${(thumbnailWrap.clientHeight - height) / 2}px`);
   }
 
   /** Added even before the render lands, so refreshThumbnail can find it by

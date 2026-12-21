@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="stylesheet" href="css/style.css?v=e85131d10d">
+<link rel="stylesheet" href="css/style.css?v=4c081c970e">
 </head>
 <body>
 
@@ -158,8 +158,14 @@
       <input type="checkbox" id="pageNumberCheck">
       <span class="compact-text">
         <span class="compact-title">Page numbers</span>
-        <span class="compact-sub">A small number at the bottom right of each exported scan</span>
+        <span class="compact-sub">A small number at the bottom right of each page &mdash; in the preview and on export</span>
       </span>
+    </label>
+
+    <label class="size-setting">
+      <span class="compact-title">Number size</span>
+      <input type="range" id="pageNumberSize" min="1" max="5" step="1" aria-describedby="pageNumberSizeValue">
+      <output id="pageNumberSizeValue" class="size-value" for="pageNumberSize"></output>
     </label>
 
     <label class="compact-toggle">
@@ -240,39 +246,39 @@
 </div>
 
 <script src="vendor/jspdf.umd.min.js?v=30a1b3a46c"></script>
-<script src="js/promise-utils.js?v=e85131d10d"></script>
-<script src="js/image-utils.js?v=e85131d10d"></script>
-<script src="js/page-scroll.js?v=e85131d10d"></script>
-<script src="js/choice-prompt.js?v=e85131d10d"></script>
-<script src="js/pointer-drag.js?v=e85131d10d"></script>
-<script src="js/persisted-flag.js?v=e85131d10d"></script>
-<script src="js/capture-quality.js?v=e85131d10d"></script>
-<script src="js/scan-quality.js?v=e85131d10d"></script>
-<script src="js/page-number.js?v=e85131d10d"></script>
-<script src="js/page-proportions.js?v=e85131d10d"></script>
-<script src="js/detect.js?v=e85131d10d"></script>
-<script src="js/scan-render.js?v=e85131d10d"></script>
-<script src="js/capture-rotation.js?v=e85131d10d"></script>
-<script src="js/frame-sharpness.js?v=e85131d10d"></script>
-<script src="js/white-balance.js?v=e85131d10d"></script>
-<script src="js/sharpen.js?v=e85131d10d"></script>
-<script src="js/capture-lens.js?v=e85131d10d"></script>
-<script src="js/camera.js?v=e85131d10d"></script>
-<script src="js/photo-store.js?v=e85131d10d"></script>
-<script src="js/capture-outline.js?v=e85131d10d"></script>
-<script src="js/capture-guidance.js?v=e85131d10d"></script>
-<script src="js/auto-shutter.js?v=e85131d10d"></script>
-<script src="js/capture-ui.js?v=e85131d10d"></script>
-<script src="js/editor.js?v=e85131d10d"></script>
-<script src="js/payment-note.js?v=e85131d10d"></script>
-<script src="js/share-note.js?v=e85131d10d"></script>
-<script src="js/page-list-view.js?v=e85131d10d"></script>
-<script src="js/export.js?v=e85131d10d"></script>
-<script src="js/store.js?v=e85131d10d"></script>
-<script src="js/job-queue.js?v=e85131d10d"></script>
-<script src="js/app-chrome.js?v=e85131d10d"></script>
-<script src="js/source-cache.js?v=e85131d10d"></script>
-<script src="js/render-tracker.js?v=e85131d10d"></script>
-<script src="js/app.js?v=e85131d10d"></script>
+<script src="js/promise-utils.js?v=4c081c970e"></script>
+<script src="js/image-utils.js?v=4c081c970e"></script>
+<script src="js/page-scroll.js?v=4c081c970e"></script>
+<script src="js/choice-prompt.js?v=4c081c970e"></script>
+<script src="js/pointer-drag.js?v=4c081c970e"></script>
+<script src="js/persisted-flag.js?v=4c081c970e"></script>
+<script src="js/capture-quality.js?v=4c081c970e"></script>
+<script src="js/scan-quality.js?v=4c081c970e"></script>
+<script src="js/page-number.js?v=4c081c970e"></script>
+<script src="js/page-proportions.js?v=4c081c970e"></script>
+<script src="js/detect.js?v=4c081c970e"></script>
+<script src="js/scan-render.js?v=4c081c970e"></script>
+<script src="js/capture-rotation.js?v=4c081c970e"></script>
+<script src="js/frame-sharpness.js?v=4c081c970e"></script>
+<script src="js/white-balance.js?v=4c081c970e"></script>
+<script src="js/sharpen.js?v=4c081c970e"></script>
+<script src="js/capture-lens.js?v=4c081c970e"></script>
+<script src="js/camera.js?v=4c081c970e"></script>
+<script src="js/photo-store.js?v=4c081c970e"></script>
+<script src="js/capture-outline.js?v=4c081c970e"></script>
+<script src="js/capture-guidance.js?v=4c081c970e"></script>
+<script src="js/auto-shutter.js?v=4c081c970e"></script>
+<script src="js/capture-ui.js?v=4c081c970e"></script>
+<script src="js/editor.js?v=4c081c970e"></script>
+<script src="js/payment-note.js?v=4c081c970e"></script>
+<script src="js/share-note.js?v=4c081c970e"></script>
+<script src="js/page-list-view.js?v=4c081c970e"></script>
+<script src="js/export.js?v=4c081c970e"></script>
+<script src="js/store.js?v=4c081c970e"></script>
+<script src="js/job-queue.js?v=4c081c970e"></script>
+<script src="js/app-chrome.js?v=4c081c970e"></script>
+<script src="js/source-cache.js?v=4c081c970e"></script>
+<script src="js/render-tracker.js?v=4c081c970e"></script>
+<script src="js/app.js?v=4c081c970e"></script>
 </body>
 </html>
